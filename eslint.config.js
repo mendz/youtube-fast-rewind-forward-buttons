@@ -69,6 +69,7 @@ module.exports = defineConfig([
   },
   globalIgnores([
     'src/**/*.js',
+    '**/build',
     '**/coverage',
     '**/playwright-report',
     '**/dist',

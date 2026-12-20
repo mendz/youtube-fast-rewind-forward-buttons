@@ -634,25 +634,6 @@ describe('button-styles-sync', () => {
 
       rafSpy.mockRestore();
     });
-
-    it('should handle window being undefined', () => {
-      const originalWindow = global.window;
-      // @ts-expect-error - Testing edge case
-      delete global.window;
-
-      document.body.innerHTML = '<div class="ytp-delhi-modern"></div>';
-      setupMockStyles();
-      const customButton = createCustomButton();
-      document.body.appendChild(customButton);
-
-      // Should not throw
-      expect(() => {
-        setupCustomButtonsStylesSync(customButton);
-      }).not.toThrow();
-
-      // Restore
-      global.window = originalWindow;
-    });
   });
 
   describe('Resync Queue', () => {

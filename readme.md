@@ -22,3 +22,10 @@ See the screenshots below for guidance.
 ![Options Page & Rewind Fast Forward buttons](./screenshots/screenshot-1400x560.png "Options Page & Rewind Fast Forward buttons")
 ![Ways to open the Options page](screenshots/screenshot-1280x800.png)
 ![Ways to open the Options page 2](screenshots/screenshot-1280x800-3.png)
+
+### Running Playwright tests locally
+
+Playwright loads the existing extension from `dist/webext-dev`.
+
+1. Run `npm start` in one terminal. Wait for Parcel to finish the first build and leave it running.
+2. Run `npm run playwright:test` in a second terminal. After edits, wait for Parcel to finish rebuilding before rerunning the tests.
