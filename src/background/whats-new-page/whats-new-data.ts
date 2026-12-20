@@ -84,6 +84,18 @@ export const versionUpdates: IVersionUpdates[] = [
       },
     ],
   },
+  {
+    version: 'v1.4.5',
+    date: getDate('2026-12-20'),
+    updates: [
+      {
+        title: 'Fixed disappearing rewind and forward buttons',
+        description:
+          'Fixed an issue caused by a recent YouTube player update where the buttons would temporarily disappear after skipping 5 seconds.\nYou can now click the buttons repeatedly without waiting for them to reappear, while keeping YouTube’s native seek indicator.',
+        type: 'fixed',
+      },
+    ],
+  },
 ];
 
 export function getDate(dateStr: string) {

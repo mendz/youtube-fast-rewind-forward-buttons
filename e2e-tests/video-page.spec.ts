@@ -29,16 +29,13 @@ test('should change the video time by clicking the arrows', async ({
 
   await testClickingButtons(video, forwardButton, rewindButton, page);
 
-  await test.step('Click the forward & rewind button multiply times', async () => {
+  await test.step('Seek repeatedly without waiting for the controls to reappear', async () => {
     await setVideoTime(video, 0);
-    await forwardButton.click();
-    await forwardButton.click();
-    await forwardButton.click();
+    await forwardButton.click({ clickCount: 3 });
     let currentTime: number = await getVideoTime(video);
     expect(currentTime).toBe(15);
-    await rewindButton.click();
-    await rewindButton.click();
-    await rewindButton.click();
+    await rewindButton.click({ clickCount: 3 });
+    expect(await getVideoTime(video)).toBe(0);
     await rewindButton.click();
     currentTime = await getVideoTime(video);
     expect(currentTime).toBe(0);
