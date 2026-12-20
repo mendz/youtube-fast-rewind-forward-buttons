@@ -72,6 +72,12 @@ describe('getButtons', () => {
     }
   );
 
+  it('marks both buttons for the seek overlay styles', () => {
+    for (const button of [fastForwardButton, fastRewindButton]) {
+      expect(button.classList.contains(ButtonClassesIds.CLASS)).toBe(true);
+    }
+  });
+
   it('Should call handleArrowButtons when using the buttons', () => {
     const simulateHandleArrowButtons = jest.spyOn(
       buttons,

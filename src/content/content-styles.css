@@ -74,6 +74,18 @@
   }
 }
 
+/* Hide native controls with visibility so our buttons can stay visible during seeking. */
+.ytp-unified-seek-hide-controls .ytp-chrome-controls {
+  opacity: 1 !important;
+  visibility: hidden !important;
+}
+
+.ytp-unified-seek-hide-controls .ml-custom-rewind-forward-buttons {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
 /* fallback for the old ui */
 :not(.ytp-delhi-modern) .ml-custom-rewind-forward-buttons {
   flex: 0 0 auto;
