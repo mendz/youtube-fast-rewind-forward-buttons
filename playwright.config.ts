@@ -13,6 +13,7 @@ import { devices } from '@playwright/test';
  */
 const config: PlaywrightTestConfig = {
   testDir: './e2e-tests',
+  tsconfig: './tsconfig.playwright.json',
   /* Maximum time one test can run for. */
   timeout: 30 * 1000,
   expect: {

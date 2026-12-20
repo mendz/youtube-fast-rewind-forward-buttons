@@ -1,5 +1,6 @@
 {
     "extends": "@parcel/config-webextension",
+    "reporters": ["...", "./scripts/fix-pico-paths.mjs"],
     "transformers": {
         "*.{ts,tsx}": [
             "@parcel/transformer-typescript-tsc"

@@ -1,57 +1,37 @@
-const fs = require('fs');
+const fs = require('node:fs');
 const AdmZip = require('adm-zip');
 
-const zip = new AdmZip();
+const productionDir = 'dist/webext-prod';
+const destZipPath = 'dist/youtube-rewind-fastforward-buttons.zip';
 
-const path = 'dist\\webext-dev';
-const destZipPath = './dist/youtube-rewind-fastforward-buttons.zip';
-
-/**
- * @param {string} filename
- * @returns {boolean}
- */
-function isTsFile(filename) {
-  return filename.endsWith('.ts');
+function banner(title) {
+  const line = '~'.repeat(39);
+  const padding = ' '.repeat(Math.floor((line.length - title.length) / 2));
+  return `\n  ${line}\n  ${padding}${title}\n  ${line}\n`;
 }
 
-function run() {
-  if (fs.existsSync(destZipPath)) {
-    console.info(`
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-              BUILD CLEANING
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-`);
-    fs.unlinkSync(destZipPath);
-    console.info(`'${destZipPath}' was deleted`);
+try {
+  if (!fs.existsSync(`${productionDir}/manifest.json`)) {
+    throw new Error('Missing production manifest. Run npm run build first.');
   }
 
-  console.info(`
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                ZIPPING...
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-`);
-  zip.addLocalFolder(path, '', (filename) => !isTsFile(filename));
+  if (fs.existsSync(destZipPath)) {
+    console.info(banner('BUILD CLEANING'));
+    console.info(`Replacing '${destZipPath}'`);
+  }
 
-  zip.writeZip(destZipPath, () =>
-    console.info(`
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                  DONE!
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-  OUTPUT: '${destZipPath}'
-`)
+  console.info(banner('ZIPPING...'));
+  console.info(`  INPUT: '${productionDir}'`);
+  const zip = new AdmZip();
+  zip.addLocalFolder(
+    productionDir,
+    '',
+    (filename) => !filename.endsWith('.ts')
   );
-}
-try {
-  run();
+  fs.writeFileSync(destZipPath, zip.toBuffer());
+  console.info(banner('DONE!'));
+  console.info(`  OUTPUT: '${destZipPath}'`);
 } catch (error) {
-  console.error(
-    '\x1b[33m%s\x1b[0m',
-    `
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                 ERROR!
-  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  ${error.stack}
-`
-  );
+  console.error('\x1b[33m%s\x1b[0m', banner('ERROR!') + error.stack);
+  process.exitCode = 1;
 }
