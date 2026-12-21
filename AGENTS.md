@@ -28,6 +28,10 @@ Important developer workflows (commands)
 - Unit tests:
   - Run once with `pnpm test`, watch with `pnpm test:watch`, or collect coverage with `pnpm test:coverage`.
   - Target a file with `pnpm test src/content/__tests__/buttons.spec.ts` and optionally filter with `-t "<name pattern>"`.
+- GitHub Actions lockfile:
+  - Every workflow in `.github/workflows/` must be registered in `actions.lock`, even if it has no `uses:` steps. GitHub blocks runs of unregistered workflows.
+  - From the repository root, run `gh actions-lock` after adding, renaming, or removing workflows or changing action references. Then run `gh actions-lock --verify` to check the pins against GitHub.
+  - Review changed commits and repository IDs. Commit the generated `.github/workflows/actions.lock` with the workflow edits. Never edit it by hand or automatically accept moved pins.
 - Playwright:
   - `pnpm run playwright:test` — run E2E tests (see `playwright.config.ts`), tests live in `e2e-tests/`.
   - `pnpm run playwright:test:debug` — debug Playwright tests interactively.
