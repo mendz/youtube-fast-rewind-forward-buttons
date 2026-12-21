@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { ArrowKey } from '../../shared/types';
 import { updateVideoTime } from '../player/handle-video-player';
 

@@ -1,3 +1,12 @@
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { ArrowKey, KEY_CODES, MediaTrackKey } from '../../shared/types';
 import {
   DEFAULT_OPTIONS_MOCK,
@@ -39,7 +48,7 @@ describe('simulateKey', () => {
     const body = document.querySelector('body') ?? { dispatchEvent: null };
     const originalBodyDispatchEvent = body.dispatchEvent;
 
-    body.dispatchEvent = jest.fn();
+    body.dispatchEvent = vi.fn();
     simulateKey(ArrowKey.ARROW_LEFT_KEY);
     expect(body.dispatchEvent).toHaveBeenCalledWith(leftKeyEvent);
     simulateKey(ArrowKey.ARROW_RIGHT_KEY);
@@ -49,7 +58,7 @@ describe('simulateKey', () => {
   it('should console error when there is no body', () => {
     document.querySelector('body')?.remove();
     const originalConsoleError = console.error;
-    console.error = jest.fn();
+    console.error = vi.fn();
     simulateKey('test' as ArrowKey);
     expect(console.error).toHaveBeenCalledTimes(1);
     expect(console.error).toHaveBeenLastCalledWith(
@@ -121,12 +130,12 @@ describe('overrideArrowKeys', () => {
     keyCode: KEY_CODES[key],
     which: KEY_CODES[key],
   });
-  let updateVideoTimeSpy = jest.spyOn(handleVideoPlayer, 'updateVideoTime');
+  let updateVideoTimeSpy = vi.spyOn(handleVideoPlayer, 'updateVideoTime');
 
   beforeEach(async () => {
     updateVideoTimeSpy.mockClear();
-    event.preventDefault = jest.fn();
-    updateVideoTimeSpy = jest.spyOn(handleVideoPlayer, 'updateVideoTime');
+    event.preventDefault = vi.fn();
+    updateVideoTimeSpy = vi.spyOn(handleVideoPlayer, 'updateVideoTime');
   });
 
   afterEach(() => {
@@ -172,7 +181,7 @@ describe('overrideArrowKeys', () => {
 
 describe('overrideMediaKeys', () => {
   const videoElement = document.createElement('video');
-  let updateVideoTimeSpy = jest.spyOn(handleVideoPlayer, 'updateVideoTime');
+  let updateVideoTimeSpy = vi.spyOn(handleVideoPlayer, 'updateVideoTime');
   let originalBodyDispatchEvent: ((event: Event) => boolean) | null;
   let body: HTMLBodyElement | { dispatchEvent: null };
 
@@ -189,12 +198,12 @@ describe('overrideMediaKeys', () => {
 
   beforeEach(async () => {
     updateVideoTimeSpy.mockClear();
-    updateVideoTimeSpy = jest.spyOn(handleVideoPlayer, 'updateVideoTime');
+    updateVideoTimeSpy = vi.spyOn(handleVideoPlayer, 'updateVideoTime');
 
     document.body.innerHTML = HTML_PLAYER_FULL;
     body = document.querySelector('body') ?? { dispatchEvent: null };
     originalBodyDispatchEvent = body.dispatchEvent;
-    body.dispatchEvent = jest.fn();
+    body.dispatchEvent = vi.fn();
   });
 
   afterEach(() => {
@@ -292,7 +301,7 @@ describe('overrideMediaKeys', () => {
 
   it('Should not skip and run preventDefault', () => {
     const event = generateEvent(MediaTrackKey.MEDIA_TRACK_PREVIOUS);
-    event.preventDefault = jest.fn();
+    event.preventDefault = vi.fn();
     overrideMediaKeys(
       event,
       {

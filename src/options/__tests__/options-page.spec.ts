@@ -1,5 +1,5 @@
-import { chrome } from 'jest-chrome';
-import { describe } from 'node:test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chrome } from '../../__utils__/chrome-mock';
 import { IStorageOptions } from '../../shared/types';
 import {
   DEFAULT_OPTIONS_MOCK,
@@ -70,9 +70,9 @@ describe('Options page', () => {
 
     beforeEach(() => {
       document.body.innerHTML = MOCK_HTML;
-      console.info = jest.fn();
-      console.error = jest.fn();
-      window.close = jest.fn();
+      console.info = vi.fn();
+      console.error = vi.fn();
+      window.close = vi.fn();
     });
 
     afterEach(() => {
@@ -91,11 +91,9 @@ describe('Options page', () => {
       expect(window.close).toHaveBeenCalled();
     });
 
-    it('Should console.error when set function throw an error', () => {
-      chrome.storage.sync.set.mockImplementation(() => {
-        throw 'ERROR!';
-      });
-      saveOptions();
+    it('Should console.error when set function throw an error', async () => {
+      chrome.storage.sync.set.mockRejectedValue('ERROR!');
+      await saveOptions();
       expect(console.info).not.toHaveBeenCalled();
       expect(window.close).not.toHaveBeenCalled();
       expect(console.error).toHaveBeenCalledWith('ERROR!');
@@ -169,11 +167,11 @@ describe('Options page', () => {
   describe('loadInputStorageOptions', () => {
     it('should load the inputs with the data stored in the storage', async () => {
       document.body.innerHTML = MOCK_HTML;
-      chrome.storage.sync.get.mockReturnValue({
+      chrome.storage.sync.get.mockResolvedValue({
         ...DEFAULT_OPTIONS_MOCK,
         forwardSeconds: 20,
         shouldOverrideArrowKeys: true,
-      } as any);
+      });
 
       await loadInputStorageOptions();
 
@@ -203,7 +201,7 @@ describe('Options page', () => {
   describe('resetToDefaultOptions', () => {
     beforeEach(() => {
       document.body.innerHTML = MOCK_HTML;
-      window.confirm = jest.fn();
+      window.confirm = vi.fn();
     });
 
     it('should confirm', async () => {
@@ -212,13 +210,13 @@ describe('Options page', () => {
     });
 
     it('should if user decline confirm, should not run sync.set', async () => {
-      (window.confirm as jest.Mock).mockReturnValue(false);
+      vi.mocked(window.confirm).mockReturnValue(false);
       await resetToDefaultOptions();
       expect(chrome.storage.sync.set).not.toHaveBeenCalled();
     });
 
     it('should if user approve confirm, should run sync.set', async () => {
-      (window.confirm as jest.Mock).mockReturnValue(true);
+      vi.mocked(window.confirm).mockReturnValue(true);
       await resetToDefaultOptions();
 
       const defaultOpinions = { ...DEFAULT_OPTIONS_MOCK };
@@ -241,7 +239,7 @@ describe('Options page', () => {
       expect(getInputValue(InputId.REWIND_SECONDARY)).toBe('15');
       expect(getInputValue(InputId.FORWARD_SECONDARY)).toBe('20');
 
-      (window.confirm as jest.Mock).mockReturnValue(true);
+      vi.mocked(window.confirm).mockReturnValue(true);
 
       // run
       await resetToDefaultOptions();
@@ -257,7 +255,7 @@ describe('Options page', () => {
 
   describe('submit', () => {
     document.body.innerHTML = MOCK_HTML;
-    const event = { preventDefault: jest.fn() } as unknown as Event;
+    const event = { preventDefault: vi.fn() } as unknown as Event;
 
     it('should event run preventDefault', () => {
       submit(event);

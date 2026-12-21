@@ -10,20 +10,20 @@
     },
     {
       "type": "shell",
-      "command": "pnpm run jest:test:coverage",
+      "command": "pnpm run test:coverage",
       "problemMatcher": [],
-      "label": "Run Jest + Coverage",
-      "detail": "jest --coverage",
+      "label": "Run Vitest + Coverage",
+      "detail": "vitest run --coverage",
       "group": {
         "kind": "test"
       }
     },
     {
       "type": "shell",
-      "command": "pnpm run jest:test",
+      "command": "pnpm run test:watch",
       "problemMatcher": [],
-      "label": "Run Jest watch mode",
-      "detail": "jest --watchAll",
+      "label": "Run Vitest watch mode",
+      "detail": "vitest watch",
       "group": {
         "kind": "test"
       }

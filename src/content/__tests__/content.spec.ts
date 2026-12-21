@@ -1,5 +1,15 @@
-/* eslint-disable sonarjs/no-nested-functions */
-import { chrome } from 'jest-chrome';
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+  type MockInstance,
+} from 'vitest';
+import { chrome } from '../../__utils__/chrome-mock';
 import {
   ArrowKey,
   ButtonClassesIds,
@@ -27,12 +37,12 @@ import { YouTubeSelectors } from '../selectors';
 
 describe('full run', () => {
   const originalConsoleError = console.error;
-  let consoleWarnSpy: jest.SpyInstance;
+  let consoleWarnSpy: MockInstance;
 
   beforeEach(() => {
     document.body.innerHTML = HTML_PLAYER_FULL;
-    console.error = jest.fn();
-    consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    console.error = vi.fn();
+    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -41,7 +51,7 @@ describe('full run', () => {
   });
 
   it('Should run overrideArrowKeys when user press keydown', async () => {
-    const overrideArrowKeysSpy = jest.spyOn(eventKeys, 'overrideArrowKeys');
+    const overrideArrowKeysSpy = vi.spyOn(eventKeys, 'overrideArrowKeys');
     await run();
     const event = new KeyboardEvent('keydown', {
       keyCode: KEY_CODES[ArrowKey.ARROW_LEFT_KEY],
@@ -54,7 +64,7 @@ describe('full run', () => {
   });
 
   it('Should run overrideMediaKeys when user press keydown', async () => {
-    const overrideMediaKeysSpy = jest.spyOn(eventKeys, 'overrideMediaKeys');
+    const overrideMediaKeysSpy = vi.spyOn(eventKeys, 'overrideMediaKeys');
     await run();
     const event = new KeyboardEvent('keydown', {
       keyCode: KEY_CODES[MediaTrackKey.MEDIA_TRACK_PREVIOUS],
@@ -123,8 +133,8 @@ describe('full run', () => {
   it('Should pass to addButtonsToVideo options and video', async () => {
     // set all the mockups
     const video = document.querySelector(YouTubeSelectors.Player.SCOPED_VIDEO);
-    chrome.storage.sync.get.mockReturnValue(DEFAULT_OPTIONS_MOCK as any);
-    const addButtonsToVideoSpy = jest.spyOn(buttons, 'addButtonsToVideo');
+    chrome.storage.sync.get.mockResolvedValue(DEFAULT_OPTIONS_MOCK);
+    const addButtonsToVideoSpy = vi.spyOn(buttons, 'addButtonsToVideo');
 
     await run();
     expect(addButtonsToVideoSpy).toHaveBeenCalledWith(
@@ -135,9 +145,9 @@ describe('full run', () => {
 
   it('Should addEventListener when run', async () => {
     // set all the mockups
-    chrome.storage.sync.get.mockReturnValue(DEFAULT_OPTIONS_MOCK as any);
-    document.removeEventListener = jest.fn();
-    document.addEventListener = jest.fn();
+    chrome.storage.sync.get.mockResolvedValue(DEFAULT_OPTIONS_MOCK);
+    document.removeEventListener = vi.fn();
+    document.addEventListener = vi.fn();
 
     await run();
     expect(document.removeEventListener).toHaveBeenCalled();
@@ -145,7 +155,7 @@ describe('full run', () => {
   });
 
   it('Should show the correct titles for the buttons', async () => {
-    chrome.storage.sync.get.mockReturnValue(DEFAULT_OPTIONS_MOCK as any);
+    chrome.storage.sync.get.mockResolvedValue(DEFAULT_OPTIONS_MOCK);
     await run();
 
     const rewindButton = document.querySelector(
@@ -168,7 +178,7 @@ describe('full run', () => {
       rewindSeconds: 7,
       shouldOverrideKeys: true,
     };
-    chrome.storage.sync.get.mockReturnValue(optionsMock as any);
+    chrome.storage.sync.get.mockResolvedValue(optionsMock);
     await run();
 
     const forwardButton = document.querySelector(
@@ -183,7 +193,7 @@ describe('full run', () => {
     // Setup RAF mock
     let rafCallbacks: FrameRequestCallback[] = [];
     let rafId = 0;
-    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
       rafCallbacks.push(cb);
       return ++rafId;
     });
@@ -197,8 +207,8 @@ describe('full run', () => {
     };
 
     document.body.innerHTML = INITIAL_HTML_PLAYER_FULL;
-    const runSpy = jest.spyOn(content, 'run');
-    const observeSpy = jest.spyOn(content, 'observeVideoSrcChange');
+    const runSpy = vi.spyOn(content, 'run');
+    const observeSpy = vi.spyOn(content, 'observeVideoSrcChange');
 
     // Start initialization (will wait for elements)
     const initPromise = content.initializeExtension();
@@ -220,7 +230,7 @@ describe('full run', () => {
     expect(runSpy).toHaveBeenCalled();
     expect(observeSpy).toHaveBeenCalled();
 
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 });
 
@@ -239,7 +249,7 @@ describe('loadOptions', () => {
       shouldOverrideArrowKeys: true,
       shouldOverrideMediaKeys: true,
     };
-    chrome.storage.sync.get.mockReturnValue(options as any);
+    chrome.storage.sync.get.mockResolvedValue(options);
     const loadedOptions = await loadOptions();
 
     expect(loadedOptions).toMatchObject(options);
@@ -250,7 +260,7 @@ describe('loadOptions', () => {
       rewindSeconds: 10,
       shouldOverrideArrowKeys: true,
     };
-    chrome.storage.sync.get.mockReturnValue({ ...options } as any);
+    chrome.storage.sync.get.mockResolvedValue({ ...options });
     let loadedOptions = await loadOptions();
 
     expect(loadedOptions).toMatchObject({
@@ -260,10 +270,10 @@ describe('loadOptions', () => {
       secondarySeconds: DEFAULT_OPTIONS_MOCK.secondarySeconds,
     });
 
-    chrome.storage.sync.get.mockReturnValue({
+    chrome.storage.sync.get.mockResolvedValue({
       ...options,
       rewindSeconds: '|',
-    } as any);
+    });
     loadedOptions = await loadOptions();
 
     expect(loadedOptions).toMatchObject({
@@ -276,7 +286,7 @@ describe('loadOptions', () => {
     const options2 = {
       rewindSeconds: 10,
     };
-    chrome.storage.sync.get.mockReturnValue(options2 as any);
+    chrome.storage.sync.get.mockResolvedValue(options2);
     loadedOptions = await loadOptions();
 
     expect(loadedOptions).toMatchObject({
@@ -290,7 +300,7 @@ describe('loadOptions', () => {
     const options3 = {
       shouldOverrideMediaKeys: true,
     };
-    chrome.storage.sync.get.mockReturnValue(options3 as any);
+    chrome.storage.sync.get.mockResolvedValue(options3);
     loadedOptions = await loadOptions();
 
     expect(loadedOptions).toMatchObject({
@@ -304,10 +314,8 @@ describe('loadOptions', () => {
 
   it('Should catch the error and return the default values', async () => {
     const errorMessage = 'something happened!';
-    console.error = jest.fn();
-    chrome.storage.sync.get.mockImplementation(() => {
-      throw new Error(errorMessage);
-    });
+    console.error = vi.fn();
+    chrome.storage.sync.get.mockRejectedValue(new Error(errorMessage));
     const loadedOptions = await loadOptions();
     expect(console.error).toHaveBeenCalledWith(new Error(errorMessage));
     expect(loadedOptions).toMatchObject(DEFAULT_OPTIONS_MOCK);
@@ -387,12 +395,12 @@ describe('mergeOptions', () => {
 describe('chrome.storage.onChanged listener', () => {
   beforeEach(() => {
     document.body.innerHTML = HTML_PLAYER_FULL;
-    console.error = jest.fn();
+    console.error = vi.fn();
   });
 
   it('should load full options from storage when loadedOptions is not yet set', async () => {
     content.clearLoadedOptions();
-    chrome.storage.sync.get.mockReturnValue(DEFAULT_OPTIONS_MOCK as any);
+    chrome.storage.sync.get.mockResolvedValue(DEFAULT_OPTIONS_MOCK);
 
     const changes: ChromeStorageChanges = {
       rewindSeconds: { oldValue: 5, newValue: 10 },
@@ -409,7 +417,7 @@ describe('chrome.storage.onChanged listener', () => {
   it('should not call updateButtons when no video element exists', async () => {
     await run();
     document.querySelector(YouTubeSelectors.Player.SCOPED_VIDEO)?.remove();
-    const updateButtonsSpy = jest.spyOn(buttons, 'updateButtons');
+    const updateButtonsSpy = vi.spyOn(buttons, 'updateButtons');
 
     const changes: ChromeStorageChanges = {
       rewindSeconds: { oldValue: 5, newValue: 10 },
@@ -426,7 +434,7 @@ describe('chrome.storage.onChanged listener', () => {
   it('should update loadedOptions even when no video element exists', async () => {
     await run();
     document.querySelector(YouTubeSelectors.Player.SCOPED_VIDEO)?.remove();
-    const updateButtonsSpy = jest.spyOn(buttons, 'updateButtons');
+    const updateButtonsSpy = vi.spyOn(buttons, 'updateButtons');
 
     const changes: ChromeStorageChanges = {
       rewindSeconds: { oldValue: 5, newValue: 42 },
@@ -540,27 +548,27 @@ describe('handleOverrideKeysMigration', () => {
 });
 
 describe('SPA Navigation Handling', () => {
-  let consoleWarnSpy: jest.SpyInstance;
+  let consoleWarnSpy: MockInstance;
 
   beforeEach(() => {
     document.body.innerHTML = HTML_PLAYER_FULL;
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     content.resetNavState();
-    consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
     // Ensure cleanup before resetting timers
     content.cleanupFallback();
     content.resetNavState();
-    jest.clearAllTimers();
-    jest.useRealTimers();
+    vi.clearAllTimers();
+    vi.useRealTimers();
     consoleWarnSpy.mockRestore();
   });
 
   describe('hasVideoAndButtons', () => {
     it('should return true when video with src and custom buttons exist', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       await run();
       expect(content.hasVideoAndButtons()).toBe(true);
     });
@@ -659,7 +667,7 @@ describe('SPA Navigation Handling', () => {
     });
 
     it('should allow new init after previous completes', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
 
       // First navigation
       content.handleSpaNavigation();
@@ -678,7 +686,7 @@ describe('SPA Navigation Handling', () => {
 
     it('should not start a second init when startInitialization is called directly while pending', () => {
       const pendingInit = new Promise<void>(() => {});
-      const initSpy = jest
+      const initSpy = vi
         .spyOn(content, 'initializeExtension')
         .mockReturnValue(pendingInit);
 
@@ -694,7 +702,7 @@ describe('SPA Navigation Handling', () => {
 
     it('should not start a second init when SPA navigation fires during a pending init', () => {
       const pendingInit = new Promise<void>(() => {});
-      const initSpy = jest
+      const initSpy = vi
         .spyOn(content, 'initializeExtension')
         .mockReturnValue(pendingInit);
 
@@ -714,14 +722,14 @@ describe('SPA Navigation Handling', () => {
     it('should disconnect videoSrcObserver when a second SPA navigation fires', () => {
       const originalMutationObserver = global.MutationObserver;
       const observerInstances: Array<{
-        observe: jest.Mock;
-        disconnect: jest.Mock;
+        observe: Mock;
+        disconnect: Mock;
       }> = [];
 
-      const MutationObserverMock = jest.fn().mockImplementation(() => {
+      const MutationObserverMock = vi.fn().mockImplementation(function () {
         const instance = {
-          observe: jest.fn(),
-          disconnect: jest.fn(),
+          observe: vi.fn(),
+          disconnect: vi.fn(),
         };
         observerInstances.push(instance);
         return instance;
@@ -754,7 +762,7 @@ describe('SPA Navigation Handling', () => {
     });
 
     it('should abort pending waitForPlayerElements when SPA navigation fires', () => {
-      const abortWaitSpy = jest.spyOn(waitForPlayer, 'abortWait');
+      const abortWaitSpy = vi.spyOn(waitForPlayer, 'abortWait');
 
       content.handleSpaNavigation();
 
@@ -773,7 +781,7 @@ describe('SPA Navigation Handling', () => {
     });
 
     it('should clear existing fallback timer when new navigation occurs', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
 
       content.handleSpaNavigation();
       const firstTimer = content.getNavState().navFallbackTimer;
@@ -797,7 +805,7 @@ describe('SPA Navigation Handling', () => {
       content.handleSpaNavigation();
 
       // Fast-forward past the 2-second fallback timer
-      jest.advanceTimersByTime(2100);
+      vi.advanceTimersByTime(2100);
 
       const state = content.getNavState();
       expect(state.fallbackObserver).not.toBeNull();
@@ -807,16 +815,16 @@ describe('SPA Navigation Handling', () => {
     });
 
     it('should not start MutationObserver if video/buttons are found', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       // Ensure video and buttons exist
       await run();
 
-      jest.useFakeTimers();
+      vi.useFakeTimers();
 
       content.handleSpaNavigation();
 
       // Fast-forward past the 2-second fallback timer
-      jest.advanceTimersByTime(2100);
+      vi.advanceTimersByTime(2100);
 
       const state = content.getNavState();
       expect(state.fallbackObserver).toBeNull();
@@ -826,12 +834,12 @@ describe('SPA Navigation Handling', () => {
       const originalMutationObserver = global.MutationObserver;
       let observeTarget: Node | undefined;
 
-      const MutationObserverMock = jest.fn().mockImplementation(() => {
+      const MutationObserverMock = vi.fn().mockImplementation(function () {
         return {
-          observe: jest.fn((target: Node) => {
+          observe: vi.fn((target: Node) => {
             observeTarget = target;
           }),
-          disconnect: jest.fn(),
+          disconnect: vi.fn(),
         };
       });
 
@@ -849,7 +857,7 @@ describe('SPA Navigation Handling', () => {
         document.querySelector(YouTubeSelectors.Player.SCOPED_VIDEO)?.remove();
 
         content.handleSpaNavigation();
-        jest.advanceTimersByTime(2100);
+        vi.advanceTimersByTime(2100);
 
         const ytdPlayer = document.querySelector(
           YouTubeSelectors.Player.CONTAINER_ELEMENT
@@ -869,12 +877,12 @@ describe('SPA Navigation Handling', () => {
       const originalMutationObserver = global.MutationObserver;
       let observeTarget: Node | undefined;
 
-      const MutationObserverMock = jest.fn().mockImplementation(() => {
+      const MutationObserverMock = vi.fn().mockImplementation(function () {
         return {
-          observe: jest.fn((target: Node) => {
+          observe: vi.fn((target: Node) => {
             observeTarget = target;
           }),
-          disconnect: jest.fn(),
+          disconnect: vi.fn(),
         };
       });
 
@@ -889,7 +897,7 @@ describe('SPA Navigation Handling', () => {
         document.body.innerHTML = '<div></div>';
 
         content.handleSpaNavigation();
-        jest.advanceTimersByTime(2100);
+        vi.advanceTimersByTime(2100);
 
         expect(
           document.querySelector(YouTubeSelectors.Player.CONTAINER_ELEMENT)
@@ -913,14 +921,14 @@ describe('SPA Navigation Handling', () => {
       content.handleSpaNavigation();
 
       // Advance past the 2-second fallback timer
-      jest.advanceTimersByTime(2100);
+      vi.advanceTimersByTime(2100);
 
       // Observer should now be active (player wasn't found)
       expect(content.getNavState().fallbackObserver).not.toBeNull();
 
       // Spy on run before injecting player elements
-      const runSpy = jest.spyOn(content, 'run');
-      const observeSpy = jest.spyOn(content, 'observeVideoSrcChange');
+      const runSpy = vi.spyOn(content, 'run');
+      const observeSpy = vi.spyOn(content, 'observeVideoSrcChange');
 
       // Inject a full player into the DOM — this triggers the MutationObserver.
       // Importantly, no custom buttons exist yet. With the fix, isPlayerReady()
@@ -947,14 +955,14 @@ describe('SPA Navigation Handling', () => {
     it('should disconnect previous src observer before creating a new one', () => {
       const originalMutationObserver = global.MutationObserver;
       const observerInstances: Array<{
-        observe: jest.Mock;
-        disconnect: jest.Mock;
+        observe: Mock;
+        disconnect: Mock;
       }> = [];
 
-      const MutationObserverMock = jest.fn().mockImplementation(() => {
+      const MutationObserverMock = vi.fn().mockImplementation(function () {
         const instance = {
-          observe: jest.fn(),
-          disconnect: jest.fn(),
+          observe: vi.fn(),
+          disconnect: vi.fn(),
         };
         observerInstances.push(instance);
         return instance;
@@ -991,15 +999,15 @@ describe('SPA Navigation Handling', () => {
     beforeEach(() => {
       originalMutationObserver = global.MutationObserver;
 
-      const MutationObserverMock = jest
-        .fn()
-        .mockImplementation((cb: MutationCallback) => {
-          observerCallback = cb;
-          return {
-            observe: jest.fn(),
-            disconnect: jest.fn(),
-          };
-        });
+      const MutationObserverMock = vi.fn().mockImplementation(function (
+        cb: MutationCallback
+      ) {
+        observerCallback = cb;
+        return {
+          observe: vi.fn(),
+          disconnect: vi.fn(),
+        };
+      });
 
       Object.defineProperty(global, 'MutationObserver', {
         configurable: true,
@@ -1019,7 +1027,7 @@ describe('SPA Navigation Handling', () => {
     });
 
     it('should debounce multiple rapid src mutations into a single run() call', () => {
-      const runSpy = jest.spyOn(content, 'run').mockResolvedValue();
+      const runSpy = vi.spyOn(content, 'run').mockResolvedValue();
 
       content.observeVideoSrcChange();
 
@@ -1038,7 +1046,7 @@ describe('SPA Navigation Handling', () => {
       expect(content.getNavState().srcDebounceTimer).not.toBeNull();
 
       // Advance past the 150ms debounce window
-      jest.advanceTimersByTime(150);
+      vi.advanceTimersByTime(150);
 
       // Only a single run() call should have fired
       expect(runSpy).toHaveBeenCalledTimes(1);
@@ -1048,7 +1056,7 @@ describe('SPA Navigation Handling', () => {
     });
 
     it('should clear pending debounce timer when cleanupVideoSrcObserver is called', () => {
-      const runSpy = jest.spyOn(content, 'run').mockResolvedValue();
+      const runSpy = vi.spyOn(content, 'run').mockResolvedValue();
 
       content.observeVideoSrcChange();
 
@@ -1066,7 +1074,7 @@ describe('SPA Navigation Handling', () => {
       expect(content.getNavState().srcDebounceTimer).toBeNull();
 
       // Advancing time should NOT trigger run()
-      jest.advanceTimersByTime(200);
+      vi.advanceTimersByTime(200);
       expect(runSpy).not.toHaveBeenCalled();
 
       runSpy.mockRestore();
@@ -1087,7 +1095,7 @@ describe('SPA Navigation Handling', () => {
       document.body.innerHTML = '<div></div>';
 
       content.handleSpaNavigation();
-      jest.advanceTimersByTime(2100);
+      vi.advanceTimersByTime(2100);
 
       expect(content.getNavState().fallbackObserver).not.toBeNull();
 
@@ -1098,9 +1106,9 @@ describe('SPA Navigation Handling', () => {
 
   describe('resetNavState', () => {
     it('should clear active fallback timer without requiring cleanupFallback first', () => {
-      const waitSpy = jest
+      const waitSpy = vi
         .spyOn(waitForPlayer, 'waitForPlayerElements')
-        .mockImplementation(undefined);
+        .mockResolvedValue(null);
 
       content.handleSpaNavigation();
       expect(content.getNavState().navFallbackTimer).not.toBeNull();
@@ -1109,23 +1117,23 @@ describe('SPA Navigation Handling', () => {
       expect(content.getNavState().navFallbackTimer).toBeNull();
 
       // If resetNavState forgot to clearTimeout, this would create fallback observer
-      jest.advanceTimersByTime(2100);
+      vi.advanceTimersByTime(2100);
       expect(content.getNavState().fallbackObserver).toBeNull();
 
       waitSpy.mockRestore();
     });
 
     it('should disconnect active fallback observer without requiring cleanupFallback first', async () => {
-      const waitSpy = jest
+      const waitSpy = vi
         .spyOn(waitForPlayer, 'waitForPlayerElements')
-        .mockImplementation(undefined);
+        .mockResolvedValue(null);
 
       document.body.innerHTML = '<div id="page"></div>';
       content.handleSpaNavigation();
-      jest.advanceTimersByTime(2100);
+      vi.advanceTimersByTime(2100);
       expect(content.getNavState().fallbackObserver).not.toBeNull();
 
-      const runSpy = jest.spyOn(content, 'run');
+      const runSpy = vi.spyOn(content, 'run');
 
       content.resetNavState();
       expect(content.getNavState().fallbackObserver).toBeNull();
@@ -1155,7 +1163,7 @@ describe('SPA Navigation Handling', () => {
 
   describe('bindNavListeners', () => {
     it('should bind listeners only once', () => {
-      const addEventListenerSpy = jest.spyOn(document, 'addEventListener');
+      const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
 
       content.bindNavListeners();
       const callCount1 = addEventListenerSpy.mock.calls.filter(

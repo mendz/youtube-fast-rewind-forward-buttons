@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   HTML_MINIMAL_NO_PLAYER,
   HTML_PLAYER_CONTROLS_NO_ANCHOR,
@@ -18,21 +19,21 @@ describe('waitForPlayerElements', () => {
   let rafId = 0;
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     resetWaitState();
     rafCallbacks = [];
     rafId = 0;
 
     // Mock requestAnimationFrame
-    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
       rafCallbacks.push(cb);
       return ++rafId;
     });
   });
 
   afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
 
@@ -106,7 +107,7 @@ describe('waitForPlayerElements', () => {
 
     it('should call onRetry callback on each retry', async () => {
       document.body.innerHTML = INITIAL_HTML_PLAYER_FULL;
-      const onRetry = jest.fn();
+      const onRetry = vi.fn();
 
       const promise = waitForPlayerElements({ maxRetries: 5, onRetry });
 
@@ -123,7 +124,7 @@ describe('waitForPlayerElements', () => {
   describe('when elements never appear', () => {
     it('should return null after max retries', async () => {
       document.body.innerHTML = HTML_MINIMAL_NO_PLAYER;
-      const consoleWarnSpy = jest
+      const consoleWarnSpy = vi
         .spyOn(console, 'warn')
         .mockImplementation(() => {});
 
@@ -144,7 +145,7 @@ describe('waitForPlayerElements', () => {
 
     it('should use default max retries when not specified', async () => {
       document.body.innerHTML = HTML_MINIMAL_NO_PLAYER;
-      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const promise = waitForPlayerElements();
 
@@ -181,7 +182,7 @@ describe('waitForPlayerElements', () => {
   describe('when controls are missing', () => {
     it('should return null if controls never appear', async () => {
       document.body.innerHTML = HTML_PLAYER_VIDEO_ONLY;
-      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const promise = waitForPlayerElements({ maxRetries: 5 });
       flushRAF(5, rafCallbacks);
@@ -205,7 +206,7 @@ describe('waitForPlayerElements', () => {
 
     it('should return null if no anchor button exists', async () => {
       document.body.innerHTML = HTML_PLAYER_CONTROLS_NO_ANCHOR;
-      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const promise = waitForPlayerElements({ maxRetries: 5 });
       flushRAF(5, rafCallbacks);
@@ -221,20 +222,20 @@ describe('abortWait', () => {
   let rafId = 0;
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     resetWaitState();
     rafCallbacks = [];
     rafId = 0;
 
-    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
       rafCallbacks.push(cb);
       return ++rafId;
     });
   });
 
   afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     document.body.innerHTML = '';
   });
 
@@ -300,11 +301,11 @@ describe('bindWaitCleanup', () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('should add pagehide event listener', () => {
-    const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
+    const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
 
     bindWaitCleanup();
 
@@ -312,7 +313,7 @@ describe('bindWaitCleanup', () => {
   });
 
   it('should add beforeunload event listener', () => {
-    const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
+    const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
 
     bindWaitCleanup();
 
@@ -320,7 +321,7 @@ describe('bindWaitCleanup', () => {
   });
 
   it('should only bind once per page lifecycle', () => {
-    const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
+    const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
 
     bindWaitCleanup();
     bindWaitCleanup();
@@ -337,11 +338,11 @@ describe('resetWaitState', () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('should allow bindWaitCleanup to bind again', () => {
-    const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
+    const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
 
     bindWaitCleanup();
     resetWaitState();

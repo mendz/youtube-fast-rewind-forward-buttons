@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it } from 'vitest';
 import { MOCK_HTML } from '../__utils__/whats-new-page-tests-helper';
 import { getDate } from '../whats-new-data';
 import {

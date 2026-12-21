@@ -25,7 +25,9 @@ See the screenshots below for guidance.
 
 ### Development
 
-Use pnpm 12.30.1 and run `pnpm install --frozen-lockfile` from the project root. Run `pnpm check` for TypeScript checks, `pnpm jest:test --watchAll=false` for one Jest run and `pnpm build` for the production ZIP.
+Use pnpm 12.30.1 and run `pnpm install --frozen-lockfile` from the project root. Run `pnpm check` for TypeScript checks, `pnpm test` for one Vitest run and `pnpm build` for the production ZIP.
+
+Use `pnpm test:watch` for watch mode, `pnpm test:ui` for the interactive runner, or `pnpm test:coverage` for the HTML report in `coverage/index.html`.
 
 ### Running Playwright tests locally
 
