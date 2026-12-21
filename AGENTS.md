@@ -21,22 +21,20 @@ Key locations and why they matter
 - `e2e-tests/` — Playwright integration specs. Update when changing UI flows or DOM selectors.
 
 Important developer workflows (commands)
-- Development watch: `npm run start` — cleans `dist/`, starts Parcel watch on `src/manifest.json`, and reapplies minor path fixes for development.
-- Build for release: `npm run build` — creates production bundle and `dist.zip`.
-- Quick zip: `npm run zip:ext` — regenerate distributable archive.
-- Typecheck & lint: `npm run check`, `npm run eslint`, `npm run prettier`.
+- Development watch: `pnpm run start` — cleans `dist/`, starts Parcel watch on `src/manifest.json`, and reapplies minor path fixes for development.
+- Build for release: `pnpm run build` — creates production bundle and `dist/youtube-rewind-fastforward-buttons.zip`.
+- Quick zip: `pnpm run zip:ext` — regenerate distributable archive.
+- Typecheck & lint: `pnpm run check`, `pnpm run lint`, `pnpm run prettier`.
 - Unit tests:
-  - `npm run jest:test` or `npm run jest:test:coverage` (uses `jest.setup.js` to stub Chrome APIs via `jest-chrome`).
-  - For a single file, run `npm run jest -- src/content/__tests__/your-file.test.ts --watchAll=false` (Jest accepts partial matches); combine with `-t "<name pattern>"` to target individual test cases. Note: `jest:test` runs with `--watchAll` for continuous testing; use `--no-coverage --watchAll=false` when running specific files to avoid waiting for watch mode to finish.
+  - `pnpm run jest:test` or `pnpm run jest:test:coverage` (uses `jest.setup.js` to stub Chrome APIs via `jest-chrome`).
+  - For a single file, run `pnpm run jest src/content/__tests__/your-file.test.ts --watchAll=false` (Jest accepts partial matches); combine with `-t "<name pattern>"` to target individual test cases. Note: `jest:test` runs with `--watchAll` for continuous testing; use `--no-coverage --watchAll=false` when running specific files to avoid waiting for watch mode to finish.
 - Playwright:
-  - `npm run playwright:test` — run E2E tests (see `playwright.config.ts`), tests live in `e2e-tests/`.
-  - `npm run playwright:test:debug` — debug Playwright tests interactively.
-  - `npm run playwright:report` — show Playwright test report.
-  - `npm run playwright:codegen` — generate Playwright test code.
+  - `pnpm run playwright:test` — run E2E tests (see `playwright.config.ts`), tests live in `e2e-tests/`.
+  - `pnpm run playwright:test:debug` — debug Playwright tests interactively.
+  - `pnpm run playwright:report` — show Playwright test report.
+  - `pnpm run playwright:codegen` — generate Playwright test code.
 - Release workflow:
-  - `npm run release` — standard version bump (follows conventional commits).
-  - `npm run release:minor`, `npm run release:patch`, `npm run release:major` — version bump by type.
-  - `npm run updateVersion` — update version script utility.
+  - `pnpm run updateVersion` — update version script utility.
 
 Project-specific patterns and conventions
 - TypeScript-first: prefer explicit interfaces and enums. Shared types are in `types.d.ts` and `src/shared/types.ts`.
@@ -67,7 +65,7 @@ Examples of repository-specific intents
 
 Small rules for AI edits
 - Keep changes minimal and scoped. Prefer updating or adding a single file unless a multi-file change is required.
-- Run `npm run check` and `npm run jest:test` after code changes. If adding UI or DOM changes, remind the user to run Playwright tests or update `e2e-tests/` accordingly — do **not** run Playwright/E2E tests unless the user explicitly asks you to.
+- Run `pnpm run check` and `pnpm run jest:test` after code changes. If adding UI or DOM changes, remind the user to run Playwright tests or update `e2e-tests/` accordingly — do **not** run Playwright/E2E tests unless the user explicitly asks you to.
 - Preserve public APIs (message formats, settings keys in `types.d.ts`) unless you update all callsites and tests.
 
 Where to look when debugging

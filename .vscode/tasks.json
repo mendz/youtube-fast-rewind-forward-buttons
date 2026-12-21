@@ -5,12 +5,12 @@
       "label": "Update Version",
       "detail": "Update the extension version",
       "type": "shell",
-      "command": "npm run updateVersion '${input:udpateVersion}'",
+      "command": "pnpm run updateVersion '${input:udpateVersion}'",
       "problemMatcher": []
     },
     {
-      "type": "npm",
-      "script": "test:coverage",
+      "type": "shell",
+      "command": "pnpm run jest:test:coverage",
       "problemMatcher": [],
       "label": "Run Jest + Coverage",
       "detail": "jest --coverage",
@@ -19,8 +19,8 @@
       }
     },
     {
-      "type": "npm",
-      "script": "test",
+      "type": "shell",
+      "command": "pnpm run jest:test",
       "problemMatcher": [],
       "label": "Run Jest watch mode",
       "detail": "jest --watchAll",
@@ -30,40 +30,40 @@
     },
     {
       "label": "Playwright test",
-      "detail": "npx playwright test",
+      "detail": "pnpm exec playwright test",
       "type": "shell",
-      "command": "npm run playwright:test '${input:testName}'",
+      "command": "pnpm run playwright:test '${input:testName}'",
       "problemMatcher": [],
       "group": {
         "kind": "test"
       }
     },
     {
-      "type": "npm",
-      "script": "playwright:test:debug",
+      "type": "shell",
+      "command": "pnpm run playwright:test:debug",
       "problemMatcher": [],
       "label": "Playwright Test Debug",
-      "detail": "npx playwright test --debug",
+      "detail": "pnpm exec playwright test --debug",
       "group": {
         "kind": "test"
       }
     },
     {
-      "type": "npm",
-      "script": "playwright:report",
+      "type": "shell",
+      "command": "pnpm run playwright:report",
       "problemMatcher": [],
       "label": "Playwright Report",
-      "detail": "npx playwright show-report",
+      "detail": "pnpm exec playwright show-report",
       "group": {
         "kind": "test"
       }
     },
     {
-      "type": "npm",
-      "script": "playwright:codegen",
+      "type": "shell",
+      "command": "pnpm run playwright:codegen",
       "problemMatcher": [],
       "label": "Playwright Codegen",
-      "detail": "npx playwright codegen",
+      "detail": "pnpm exec playwright codegen",
       "group": {
         "kind": "test"
       }

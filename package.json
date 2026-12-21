@@ -1,5 +1,6 @@
 {
   "name": "youtube-rewind-fastforward-buttons",
+  "packageManager": "pnpm@12.30.1",
   "version": "1.4.4",
   "description": "Add Fast Rewind & Forward buttons to videos player in YouTube site, same as the Left / Right arrow keys.",
   "targets": {
@@ -16,16 +17,16 @@
     "clean:dev": "rimraf dist/webext-dev",
     "clean:prod": "rimraf dist/webext-prod dist/youtube-rewind-fastforward-buttons.zip",
     "zip:ext": "node scripts/zip-ext.js",
-    "parcel:dev": "concurrently --kill-others \"parcel watch src/manifest.json --target webext-dev --host localhost\" \"npm:check:app:watch\"",
-    "start": "npm run clean:dev && npm run parcel:dev",
+    "parcel:dev": "concurrently --kill-others \"parcel watch src/manifest.json --target webext-dev --host localhost\" \"pnpm run check:app:watch\"",
+    "start": "pnpm run clean:dev && pnpm run parcel:dev",
     "build:ts": "tsc -p tsconfig.app.json",
-    "build": "npm run clean:prod && npm run check:app && parcel build src/manifest.json --target webext-prod --no-source-maps --no-scope-hoist && npm run zip:ext",
-    "check": "npm run check:app && npm run check:jest && npm run check:playwright",
+    "build": "pnpm run clean:prod && pnpm run check:app && parcel build src/manifest.json --target webext-prod --no-source-maps --no-scope-hoist && pnpm run zip:ext",
+    "check": "pnpm run check:app && pnpm run check:jest && pnpm run check:playwright",
     "check:app": "tsc -p tsconfig.app.json --noEmit",
     "check:app:watch": "tsc -p tsconfig.app.json --noEmit --watch --preserveWatchOutput",
     "check:jest": "tsc -p tsconfig.jest.json",
     "check:playwright": "tsc -p tsconfig.playwright.json",
-    "prepare": "husky install",
+    "prepare": "husky",
     "lint-staged": "lint-staged",
     "prettier": "prettier .",
     "lint": "eslint .",
@@ -33,10 +34,10 @@
     "jest": "jest",
     "jest:test": "jest --watchAll",
     "jest:test:coverage": "jest --coverage",
-    "playwright:test": "npx playwright test",
-    "playwright:test:debug": "npx playwright test --debug",
-    "playwright:report": "npx playwright show-report",
-    "playwright:codegen": "npx playwright codegen"
+    "playwright:test": "playwright test",
+    "playwright:test:debug": "playwright test --debug",
+    "playwright:report": "playwright show-report",
+    "playwright:codegen": "playwright codegen"
   },
   "repository": {
     "type": "git",
@@ -61,6 +62,7 @@
     "@playwright/test": "1.66.1",
     "@types/chrome": "0.1.36",
     "@types/jest": "30.0.0",
+    "@types/jsdom": "21.1.7",
     "@types/node": "25.3.0",
     "@typescript-eslint/eslint-plugin": "8.76.0",
     "@typescript-eslint/parser": "8.76.0",
@@ -73,9 +75,10 @@
     "eslint-plugin-sonarjs": "4.0.3",
     "globals": "17.3.0",
     "husky": "9.1.7",
-    "jest": "30.5.2",
+    "jest": "catalog:",
     "jest-chrome": "0.8.0",
     "jest-environment-jsdom": "30.5.2",
+    "jsdom": "26.1.0",
     "lint-staged": "16.2.7",
     "parcel": "2.16.4",
     "playwright": "1.66.1",
@@ -84,11 +87,6 @@
     "svgo": "4.1.0",
     "ts-jest": "29.4.15",
     "typescript": "5.9.3"
-  },
-  "overrides": {
-    "jest-chrome": {
-      "jest": "$jest"
-    }
   },
   "lint-staged": {
     "*.{js,ts}": [
