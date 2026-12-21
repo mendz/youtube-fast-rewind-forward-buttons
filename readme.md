@@ -23,13 +23,17 @@ See the screenshots below for guidance.
 ![Ways to open the Options page](screenshots/screenshot-1280x800.png)
 ![Ways to open the Options page 2](screenshots/screenshot-1280x800-3.png)
 
+### Development
+
+Use pnpm 12.30.1 and run `pnpm install --frozen-lockfile` from the project root. Run `pnpm check` for TypeScript checks, `pnpm jest:test --watchAll=false` for one Jest run and `pnpm build` for the production ZIP.
+
 ### Running Playwright tests locally
 
 Playwright loads the existing extension from `dist/webext-dev`.
 
-1. Run `npm start` in one terminal. Wait for Parcel to finish the first build and leave it running.
-2. Run `npm run playwright:test -- --workers=2 --trace=on` in a second terminal. After edits, wait for Parcel to finish rebuilding before rerunning the tests.
+1. Run `pnpm start` in one terminal. Wait for Parcel to finish the first build and leave it running.
+2. Run `pnpm run playwright:test --workers=2 --trace=on` in a second terminal. After edits, wait for Parcel to finish rebuilding before rerunning the tests.
 
 The extension runs in headless Chromium. Player tests use live YouTube, so ads and recommendations can affect timing. Two workers limit simultaneous browser sessions. Each player test allows up to two minutes for ads per video and fails early if playback stalls for 15 seconds.
 
-Run `npm run playwright:report` to open the HTML report and inspect a test's trace. You can also open a saved trace directly with `npx playwright show-trace test-results/<test-folder>/trace.zip`. Replace `<test-folder>` with the test's output directory.
+Run `pnpm run playwright:report` to open the HTML report and inspect a test's trace. You can also open a saved trace directly with `pnpm exec playwright show-trace test-results/<test-folder>/trace.zip`. Replace `<test-folder>` with the test's output directory.

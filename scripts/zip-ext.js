@@ -12,7 +12,7 @@ function banner(title) {
 
 try {
   if (!fs.existsSync(`${productionDir}/manifest.json`)) {
-    throw new Error('Missing production manifest. Run npm run build first.');
+    throw new Error('Missing production manifest. Run pnpm run build first.');
   }
 
   if (fs.existsSync(destZipPath)) {
