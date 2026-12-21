@@ -4,27 +4,20 @@ import {
   getVideoLocatorElements,
   getVideoTime,
   setVideoTime,
-  resetVideo,
+  PLAYER_TEST_TIMEOUT_MS,
+  TWO_VIDEO_TEST_TIMEOUT_MS,
   getTooltip,
-  handleAds,
-  YOUTUBE_URL,
-  clickOnNewVideoOnMainPage,
-  Selectors,
+  navigateToVideo,
+  navigateFromHomepage,
+  navigateToAnotherVideo,
 } from './helpers';
 
-test.setTimeout(60 * 1000);
-
-test.beforeEach(async ({ page }) => {
-  await page.goto(YOUTUBE_URL);
-  const video = page.locator('ytd-player video');
-  // pause the video
-  await resetVideo(video, page);
-  await handleAds(page);
-});
+test.setTimeout(PLAYER_TEST_TIMEOUT_MS);
 
 test('should change the video time by clicking the arrows', async ({
   page,
 }) => {
+  await navigateToVideo(page);
   const { forwardButton, video, rewindButton } = getVideoLocatorElements(page);
 
   await testClickingButtons(video, forwardButton, rewindButton, page);
@@ -45,6 +38,7 @@ test('should change the video time by clicking the arrows', async ({
 test('should change the video time by pressing the arrows keys', async ({
   page,
 }) => {
+  await navigateToVideo(page);
   const { video } = getVideoLocatorElements(page);
 
   await testPressingArrowKeys(video, page);
@@ -68,36 +62,18 @@ test('should change the video time by pressing the arrows keys', async ({
 test('should have the arrows and work when navigate to another video', async ({
   page,
 }) => {
-  test.slow();
-  const newVideoContainer = page
-    .locator(Selectors.ANOTHER_YOUTUBE_SELECTOR)
-    .first();
-  const url: string = await newVideoContainer.evaluate((newVideoContainer) => {
-    return newVideoContainer.querySelector<HTMLAnchorElement>('a')?.href ?? '';
-  });
-  await page.locator(`${Selectors.ANOTHER_YOUTUBE_SELECTOR} a`).first().click();
-
-  const extractParams = (url: string) => {
-    const parsedUrl = new URL(url);
-    return { site: parsedUrl.origin, v: parsedUrl.searchParams.get('v') };
-  };
-  const expectedParams = extractParams(url);
-  const actualParams = extractParams(page.url());
-  expect(expectedParams.site).toBe(actualParams.site);
-  expect(expectedParams.v).toBe(actualParams.v);
-
-  await page.reload();
+  test.setTimeout(TWO_VIDEO_TEST_TIMEOUT_MS);
+  await navigateToVideo(page);
+  await navigateToAnotherVideo(page);
 
   const { forwardButton, video, rewindButton } = getVideoLocatorElements(page);
-
-  await handleAds(page);
-  await resetVideo(video, page);
 
   await testClickingButtons(video, forwardButton, rewindButton, page);
   await testPressingArrowKeys(video, page);
 });
 
 test('should show the tooltip with correct text', async ({ page }) => {
+  await navigateToVideo(page);
   const { forwardButton, video, rewindButton } = getVideoLocatorElements(page);
   await test.step('Click the forward button, show tooltip', async () => {
     await setVideoTime(video, 0);
@@ -116,27 +92,17 @@ test('should show the tooltip with correct text', async ({ page }) => {
 
 test('should add arrows when entering a video from the main page', async ({
   page,
-  context,
 }) => {
-  test.slow();
-  page.close();
-  const newPage = await context.newPage();
-  await clickOnNewVideoOnMainPage(newPage);
-  await newPage.reload();
-  await handleAds(newPage);
-
-  // pause the video
-  const video = newPage.locator('ytd-player video');
-  await resetVideo(video, newPage);
-  const { forwardButton, rewindButton } = getVideoLocatorElements(newPage);
-
-  await testClickingButtons(video, forwardButton, rewindButton, newPage);
-  await testPressingArrowKeys(video, newPage);
+  await navigateFromHomepage(page);
+  const { forwardButton, rewindButton, video } = getVideoLocatorElements(page);
+  await testClickingButtons(video, forwardButton, rewindButton, page);
+  await testPressingArrowKeys(video, page);
 });
 
 test('should not change video time when input or contenteditable element is focused', async ({
   page,
 }) => {
+  await navigateToVideo(page);
   // Helper function to test time remains unchanged
   const testTimeUnchanged = async (element: Locator) => {
     const { video } = getVideoLocatorElements(page);
@@ -188,8 +154,6 @@ test('should not change video time when input or contenteditable element is focu
     });
   });
 });
-
-test.setTimeout(30 * 1000);
 
 async function testClickingButtons(
   video: Locator,

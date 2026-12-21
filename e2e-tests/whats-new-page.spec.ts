@@ -21,10 +21,11 @@ test('should open the buy me a coffee page when clicking on the buy me a coffee 
   );
   await expect(byMeCoffeeButton).toBeVisible();
 
+  const newPagePromise = context.waitForEvent('page');
   await byMeCoffeeButton.click();
-  const newPage = await context.waitForEvent('page');
+  const newPage = await newPagePromise;
 
-  expect(newPage).toHaveURL('https://buymeacoffee.com/leizerovich.mendy');
+  await expect(newPage).toHaveURL('https://buymeacoffee.com/leizerovich.mendy');
 });
 
 test('should open the chrome extension page when clicking on the link', async ({
@@ -35,10 +36,11 @@ test('should open the chrome extension page when clicking on the link', async ({
   const rateUsLink = shadowHost.locator('a#rate-us');
   await expect(rateUsLink).toBeVisible();
 
+  const newPagePromise = context.waitForEvent('page');
   await rateUsLink.click();
-  const newPage = await context.waitForEvent('page');
+  const newPage = await newPagePromise;
 
-  expect(newPage).toHaveURL(
+  await expect(newPage).toHaveURL(
     'https://chromewebstore.google.com/detail/youtube-rewind-fast-forwa/bmdiaadnpgbbfepggiiajgadlhhcphgk/reviews'
   );
 });
