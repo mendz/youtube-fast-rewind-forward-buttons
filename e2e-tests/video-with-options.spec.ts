@@ -1,4 +1,4 @@
-import { expect, Page } from '@playwright/test';
+import { errors, expect, Page } from '@playwright/test';
 import {
   BUTTON_SUBMIT_SELECTOR,
   fillInputsWithChangedValues,
@@ -6,23 +6,52 @@ import {
   getOptionsInputs,
   getVideoLocatorElements,
   getVideoTime,
-  handleAds,
+  navigateToVideo,
   OPTIONS_CHANGED_VALUES,
   OPTIONS_DEFAULT_VALUES,
-  resetVideo,
-  Selectors,
+  PLAYER_TEST_TIMEOUT_MS,
+  navigateToAnotherVideo,
+  TWO_VIDEO_TEST_TIMEOUT_MS,
   setVideoTime,
   test,
-  YOUTUBE_URL,
 } from './helpers';
 
-const ANIMATION_ARROW_FORWARD_SELECTOR =
-  'ytd-player .ytp-seek-overlay-animation-forward .ytp-seek-overlay-arrow';
-const ANIMATION_ARROW_BACK_SELECTOR =
-  'ytd-player .ytp-seek-overlay-animation-back .ytp-seek-overlay-arrow';
+const SEEK_FEEDBACK_MS = 500;
 
-test.setTimeout(60 * 1000);
-test.slow();
+function nativeSeekIndicator(page: Page, direction: 'forward' | 'back') {
+  const arrows = page.locator(
+    `ytd-player .ytp-seek-overlay-animation-${direction} .ytp-seek-overlay-arrow:visible`
+  );
+  // YouTube's unified indicator uses a signed duration, including Unicode minus.
+  const duration = page
+    .locator(
+      'ytd-player .ytp-unified-seek-active .ytp-unified-seek-text:visible'
+    )
+    .filter({
+      hasText: direction === 'forward' ? /^\s*(?:\+\s*)?\d/ : /^\s*[-−]\s*\d/,
+    });
+  return arrows.or(duration).first();
+}
+
+async function expectNoNativeSeek(page: Page, action: () => Promise<void>) {
+  const feedback = nativeSeekIndicator(page, 'forward')
+    .or(nativeSeekIndicator(page, 'back'))
+    .first();
+  // Let feedback from the previous key fade before checking the next action.
+  await expect(feedback).toBeHidden();
+  await action();
+  try {
+    await feedback.waitFor({ state: 'visible', timeout: SEEK_FEEDBACK_MS });
+  } catch (error) {
+    if (error instanceof errors.TimeoutError) {
+      return;
+    }
+    throw error;
+  }
+  throw new Error('Unexpected native YouTube seek animation');
+}
+
+test.setTimeout(PLAYER_TEST_TIMEOUT_MS);
 
 test('should changed options affect the video without refresh', async ({
   page: videoPage,
@@ -153,17 +182,15 @@ test('should override the ArrowRight key when seconds set not to 5 and not overr
     const { video } = getVideoLocatorElements(videoPage);
     await setVideoTime(video, 0);
 
-    await videoPage.keyboard.press('ArrowRight');
+    await expectNoNativeSeek(videoPage, () =>
+      videoPage.keyboard.press('ArrowRight')
+    );
     let currentTime: number = await getVideoTime(video);
     expect(currentTime).toBe(50);
-    const animationArrowForward = videoPage.locator(
-      ANIMATION_ARROW_FORWARD_SELECTOR
-    );
-    await expect(animationArrowForward).not.toBeVisible();
 
     await videoPage.keyboard.press('ArrowLeft');
     currentTime = await getVideoTime(video);
-    const animationArrowBack = videoPage.locator(ANIMATION_ARROW_BACK_SELECTOR);
+    const animationArrowBack = nativeSeekIndicator(videoPage, 'back');
     await expect(animationArrowBack).toBeVisible();
     expect(currentTime).toBe(45);
   });
@@ -186,29 +213,26 @@ test('should override the ArrowRight key when seconds set not to 5 and not overr
       getVideoLocatorElements(videoPage);
     await setVideoTime(video, 0);
 
-    await videoPage.keyboard.press('ArrowRight');
+    await expectNoNativeSeek(videoPage, () =>
+      videoPage.keyboard.press('ArrowRight')
+    );
     let currentTime: number = await getVideoTime(video);
     expect(currentTime).toBe(50);
-    const animationArrowForward = videoPage.locator(
-      ANIMATION_ARROW_FORWARD_SELECTOR
-    );
-    await expect(animationArrowForward).not.toBeVisible();
 
-    await forwardButton.click();
+    await expectNoNativeSeek(videoPage, () => forwardButton.click());
     currentTime = await getVideoTime(video);
     expect(currentTime).toBe(100);
-    await expect(animationArrowForward).not.toBeVisible();
 
-    await videoPage.keyboard.press('ArrowLeft');
+    await expectNoNativeSeek(videoPage, () =>
+      videoPage.keyboard.press('ArrowLeft')
+    );
     currentTime = await getVideoTime(video);
-    const animationArrowBack = videoPage.locator(ANIMATION_ARROW_BACK_SELECTOR);
-    await expect(animationArrowBack).not.toBeVisible();
+
     expect(currentTime).toBe(60);
 
-    await rewindButton.click();
+    await expectNoNativeSeek(videoPage, () => rewindButton.click());
     currentTime = await getVideoTime(video);
     expect(currentTime).toBe(20);
-    await expect(animationArrowBack).not.toBeVisible();
   });
 });
 
@@ -235,7 +259,7 @@ test('should override the ArrowLeft key when seconds set not to 5 and not overri
     } = getOptionsInputs(optionPage);
 
     await shouldOverrideArrowKeysCheckbox.check();
-    await rewindSecondsInput.fill(OPTIONS_CHANGED_VALUES.rewindSecondsInput);
+    await rewindSecondsInput.fill('10');
     await forwardSecondsInput.fill(OPTIONS_DEFAULT_VALUES.forwardSecondsInput);
     await optionPage.locator(BUTTON_SUBMIT_SELECTOR).click();
 
@@ -244,21 +268,19 @@ test('should override the ArrowLeft key when seconds set not to 5 and not overri
 
   await test.step('Verify the youtube page press left arrow should be override while right not override', async () => {
     const { video } = getVideoLocatorElements(videoPage);
-    await setVideoTime(video, 80);
+    await setVideoTime(video, 15);
 
-    await videoPage.keyboard.press('ArrowLeft');
+    await expectNoNativeSeek(videoPage, () =>
+      videoPage.keyboard.press('ArrowLeft')
+    );
     let currentTime: number = await getVideoTime(video);
-    expect(currentTime).toBe(40);
-    const animationArrowBack = videoPage.locator(ANIMATION_ARROW_BACK_SELECTOR);
-    await expect(animationArrowBack).not.toBeVisible();
+    expect(currentTime).toBe(5);
 
     await videoPage.keyboard.press('ArrowRight');
     currentTime = await getVideoTime(video);
-    const animationArrowForward = videoPage.locator(
-      ANIMATION_ARROW_FORWARD_SELECTOR
-    );
+    const animationArrowForward = nativeSeekIndicator(videoPage, 'forward');
     await expect(animationArrowForward).toBeVisible();
-    expect(currentTime).toBe(45);
+    expect(currentTime).toBe(10);
   });
 });
 
@@ -295,26 +317,22 @@ test('should when not set to override, arrow keys should working as normal while
     await videoPage.keyboard.press('ArrowRight');
     let currentTime: number = await getVideoTime(video);
     expect(currentTime).toBe(5);
-    const animationArrowForward = videoPage.locator(
-      ANIMATION_ARROW_FORWARD_SELECTOR
-    );
+    const animationArrowForward = nativeSeekIndicator(videoPage, 'forward');
     await expect(animationArrowForward).toBeVisible();
 
-    await forwardButton.click();
+    await expectNoNativeSeek(videoPage, () => forwardButton.click());
     currentTime = await getVideoTime(video);
     expect(currentTime).toBe(55);
-    await expect(animationArrowForward).not.toBeVisible();
 
     await videoPage.keyboard.press('ArrowLeft');
     currentTime = await getVideoTime(video);
-    const animationArrowBack = videoPage.locator(ANIMATION_ARROW_BACK_SELECTOR);
+    const animationArrowBack = nativeSeekIndicator(videoPage, 'back');
     await expect(animationArrowBack).toBeVisible();
     expect(currentTime).toBe(50);
 
-    await rewindButton.click();
+    await expectNoNativeSeek(videoPage, () => rewindButton.click());
     currentTime = await getVideoTime(video);
     expect(currentTime).toBe(10);
-    await expect(animationArrowBack).not.toBeVisible();
   });
 });
 
@@ -323,6 +341,7 @@ test('should options change affect new youtube page', async ({
   context,
   extensionId,
 }) => {
+  test.setTimeout(TWO_VIDEO_TEST_TIMEOUT_MS);
   let optionPage = await context.newPage();
   const optionFilePath = await getOptionFilePath(extensionId);
 
@@ -374,35 +393,11 @@ test('should options change affect new youtube page', async ({
   });
 
   await test.step('Verify navigate to another video will take and use the new options', async () => {
-    const newVideoContainer = videoPage
-      .locator(Selectors.ANOTHER_YOUTUBE_SELECTOR)
-      .first();
-    const url: string = await newVideoContainer.evaluate(
-      (newVideoContainer) => {
-        return (
-          newVideoContainer.querySelector<HTMLAnchorElement>('a')?.href ?? ''
-        );
-      }
-    );
-    await videoPage
-      .locator(`${Selectors.ANOTHER_YOUTUBE_SELECTOR} a`)
-      .first()
-      .click();
-
-    const extractParams = (url: string) => {
-      const parsedUrl = new URL(url);
-      return { site: parsedUrl.origin, v: parsedUrl.searchParams.get('v') };
-    };
-    const expectedParams = extractParams(url);
-    const actualParams = extractParams(videoPage.url());
-    expect(expectedParams.site).toBe(actualParams.site);
-    expect(expectedParams.v).toBe(actualParams.v);
+    await navigateToAnotherVideo(videoPage);
 
     const { video, rewindButton, forwardButton } =
       getVideoLocatorElements(videoPage);
 
-    await handleAds(videoPage);
-    await resetVideo(video, videoPage);
     await setVideoTime(video, 10);
 
     await rewindButton.click();
@@ -637,12 +632,7 @@ test('should show the correct title for the secondary buttons when hover', async
 
 function navigateToYoutubeStep(videoPage: Page) {
   return test.step('Navigate to YouTube page', async () => {
-    await videoPage.goto(YOUTUBE_URL);
-    const { video } = getVideoLocatorElements(videoPage);
-    await handleAds(videoPage);
-    await resetVideo(video, videoPage);
-
-    await expect(videoPage).toHaveURL(YOUTUBE_URL);
+    await navigateToVideo(videoPage);
   });
 }
 

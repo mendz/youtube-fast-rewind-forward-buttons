@@ -1,7 +1,8 @@
 import {
   BrowserContext,
   chromium,
-  ElementHandle,
+  errors,
+  expect,
   Locator,
   Page,
   test as base,
@@ -10,11 +11,20 @@ import fs from 'fs';
 import path from 'path';
 
 const EXTENSION_PATH = `../dist/webext-dev`;
-export const YOUTUBE_URL = 'https://www.youtube.com/watch?v=HGl75kurxok';
+const VIDEO_ID = 'HGl75kurxok';
+const OTHER_VIDEO_LINK = `yt-lockup-view-model a[href^="/watch?v="]:not([href^="/watch?v=${VIDEO_ID}"]):visible`;
+const AD_TIMEOUT_MS = 120_000;
+const PLAYBACK_STALL_MS = 15_000;
+export const PLAYER_TEST_TIMEOUT_MS = AD_TIMEOUT_MS + 60_000;
 
-export enum Selectors {
-  ANOTHER_YOUTUBE_SELECTOR = 'yt-lockup-view-model',
-}
+export const TWO_VIDEO_TEST_TIMEOUT_MS = PLAYER_TEST_TIMEOUT_MS + AD_TIMEOUT_MS;
+const HOMEPAGE_INIT_MS = 2_000;
+const HOMEPAGE_LOAD_MS = 15_000;
+const PLAYER_READY_MS = 8_000;
+const NAVIGATION_MS = 10_000;
+const SEEK_TIMEOUT_MS = 10_000;
+const PLAYBACK_SAMPLE_MS = 5_000;
+const SKIP_CLICK_MS = 750;
 
 export const OPTIONS_DEFAULT_VALUES = {
   rewindSecondsInput: '5',
@@ -45,11 +55,12 @@ export const OPTIONS_CHANGED_VALUES = {
 export const BUTTON_SUBMIT_SELECTOR = 'button:has-text("Save and close")';
 
 export const test = base.extend<{
+  extension: { context: BrowserContext; id: string };
   context: BrowserContext;
   extensionId: string;
 }>({
   // eslint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
+  extension: async ({}, use) => {
     const pathToExtension = path.resolve(__dirname, EXTENSION_PATH);
     const context = await chromium.launchPersistentContext('', {
       headless: false,
@@ -65,28 +76,42 @@ export const test = base.extend<{
       ],
     });
 
-    // Enable Developer mode so unpacked extensions stay enabled after page reload.
-    // Chrome 134+ disables them otherwise. See: https://github.com/microsoft/playwright/issues/34711
-    const devModePage = await context.newPage();
-    await devModePage.goto('chrome://extensions/');
-    await devModePage.getByLabel('Developer mode').click();
-    await devModePage.getByRole('button', { name: 'Load unpacked' }).waitFor();
-    await devModePage.close();
+    try {
+      // Enable Developer mode so unpacked extensions stay enabled after page reload.
+      // Chrome 134+ disables them otherwise. See: https://github.com/microsoft/playwright/issues/34711
+      const devModePage = await context.newPage();
+      await devModePage.goto('chrome://extensions/');
+      await devModePage.getByLabel('Developer mode').click();
+      await devModePage
+        .getByRole('button', { name: 'Load unpacked' })
+        .waitFor();
+      // The extension is listed even when its Manifest V3 worker is idle.
+      const { name } = JSON.parse(
+        await fs.promises.readFile(
+          path.join(pathToExtension, 'manifest.json'),
+          'utf8'
+        )
+      );
+      const id = await devModePage
+        .locator('extensions-item')
+        .filter({ has: devModePage.getByText(name, { exact: true }) })
+        .getAttribute('id', { timeout: 5000 });
+      if (!id) {
+        throw new Error(`Missing Chrome extension ID for ${name}`);
+      }
+      await devModePage.close();
 
-    await use(context);
-    await context.close();
+      await use({ context, id });
+    } finally {
+      await context.close();
+    }
   },
-  extensionId: async ({ context }, use) => {
-    let [background] = context.serviceWorkers();
-    if (!background) background = await context.waitForEvent('serviceworker');
-
-    const extensionId = background.url().split('/')[2];
-    await use(extensionId);
-  },
+  context: async ({ extension }, use) => use(extension.context),
+  extensionId: async ({ extension }, use) => use(extension.id),
 });
 
 export function getVideoLocatorElements(page: Page) {
-  const video = page.locator('ytd-player video');
+  const video = page.locator('#movie_player video');
   const rewindButton = page.locator('#ml-custom-rewind-button');
   const forwardButton = page.locator('#ml-custom-forward-button');
   const secondaryRewindButton = page.locator('#ml-custom-double-rewind-button');
@@ -114,206 +139,184 @@ export async function setVideoTime(
   video: Locator,
   newTimeInSeconds: number
 ): Promise<void> {
-  try {
-    await video.waitFor({ state: 'visible' });
-    await video.evaluate((video: HTMLVideoElement, newTimeInSeconds) => {
-      video.pause();
-      video.currentTime = newTimeInSeconds;
-    }, newTimeInSeconds);
-  } catch (error) {
-    console.error('Error in setVideoTime evaluate:', error);
-    throw error;
-  }
+  await expect(video).toBeVisible();
+  await video.evaluate((media: HTMLVideoElement, seconds) => {
+    media.pause();
+    media.currentTime = seconds;
+  }, newTimeInSeconds);
+  // currentTime can reflect the target before the browser finishes seeking.
+  await expect
+    .poll(
+      () =>
+        video.evaluate((media: HTMLVideoElement) =>
+          media.paused && !media.seeking ? media.currentTime : null
+        ),
+      {
+        timeout: SEEK_TIMEOUT_MS,
+        message: `Wait for the video to settle at ${newTimeInSeconds}s`,
+      }
+    )
+    .toBe(newTimeInSeconds);
 }
 
-export async function resetVideo(video: Locator, page: Page) {
-  await video.waitFor({ state: 'attached' });
-  await video.click();
-  await video.evaluate((video: HTMLVideoElement) => {
-    video.play();
+export async function navigateToVideo(page: Page) {
+  await openHomepage(page);
+  await openSearchResult(page);
+  await prepareVideo(page);
+}
+
+async function openHomepage(page: Page) {
+  await page.goto('https://www.youtube.com/', { timeout: HOMEPAGE_LOAD_MS });
+}
+
+async function openSearchResult(page: Page) {
+  const search = page.locator('input[name="search_query"]').first();
+  await expect(search).toBeEditable();
+  await page.waitForFunction(() => !!customElements.get('ytd-app'), undefined, {
+    timeout: NAVIGATION_MS,
   });
-  // reset the time
+  // YouTube can accept a search before the homepage finishes initializing.
+  await page.waitForTimeout(HOMEPAGE_INIT_MS);
+  await search.fill(VIDEO_ID);
+  await search.press('Enter');
+  await page.waitForURL('**/results?**', { timeout: NAVIGATION_MS });
+  const link = page.locator(`a[href*="/watch?v=${VIDEO_ID}"]:visible`).first();
+  await clickVideoLink(page, link);
+}
+
+async function clickVideoLink(page: Page, link: Locator) {
+  const href = await link.getAttribute('href', { timeout: NAVIGATION_MS });
+  const target = new URL(href ?? '', page.url());
+  const id = target.searchParams.get('v');
+  if (!id || id === new URL(page.url()).searchParams.get('v')) {
+    throw new Error(`Expected a different video, got ${target.href}`);
+  }
+  await link.click({ timeout: NAVIGATION_MS });
+  await page.waitForURL(
+    (url) =>
+      url.origin === target.origin &&
+      url.pathname === '/watch' &&
+      url.searchParams.get('v') === id,
+    { timeout: NAVIGATION_MS }
+  );
+}
+
+export async function navigateToAnotherVideo(page: Page) {
+  const { video } = getVideoLocatorElements(page);
+  const previousSource = await video.evaluate(
+    (media: HTMLVideoElement) => media.currentSrc
+  );
+  const link = page.locator(OTHER_VIDEO_LINK).first();
+  await clickVideoLink(page, link);
+  // YouTube can update the URL before replacing the previous media source.
+  await expect
+    .poll(
+      () =>
+        video.evaluate(
+          (media: HTMLVideoElement, oldSource) =>
+            !!media.currentSrc && media.currentSrc !== oldSource,
+          previousSource
+        ),
+      {
+        timeout: PLAYER_READY_MS,
+        message: 'Wait for the next video source',
+      }
+    )
+    .toBe(true);
+  await prepareVideo(page);
+}
+
+async function prepareVideo(page: Page) {
+  const { video } = getVideoLocatorElements(page);
+  await video.waitFor({ state: 'visible', timeout: PLAYER_READY_MS });
+  await handleAds(page);
   await setVideoTime(video, 0);
-  try {
-    // set the volume down
-    await page
-      .locator(
-        'button[data-title-no-tooltip="Mute"].ytp-mute-button.ytp-button'
-      )
-      .click({ timeout: 10000 });
-    return video.evaluate((video: HTMLVideoElement) => {
-      video.volume = 0;
-      video.muted = true;
-    });
-    // eslint-disable-next-line sonarjs/no-ignored-exceptions, @typescript-eslint/no-unused-vars
-  } catch (error) {
-    console.info('Video is already muted');
-  }
 }
 
-async function isAdsInPage(page: Page): Promise<boolean> {
-  try {
-    const firstSpan = page.waitForSelector('.ytp-ad-simple-ad-badge', {
-      state: 'attached',
-      timeout: 3000,
-    });
-    const secondSpan = page.waitForSelector('.ytp-ad-duration-remaining', {
-      state: 'attached',
-      timeout: 3000,
-    });
-    const videoAdsContainer = page.waitForSelector(
-      '.ytp-ad-player-overlay-layout',
-      {
-        state: 'attached',
-        timeout: 3000,
+async function getPlaybackState(video: Locator) {
+  return video.evaluate(
+    async (media: HTMLVideoElement) => {
+      media.muted = true;
+      if (
+        media.paused &&
+        !media.ended &&
+        media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+      ) {
+        try {
+          await media.play();
+        } catch (error) {
+          // YouTube can replace the source while switching to or from an ad.
+          if (!(error instanceof DOMException && error.name === 'AbortError')) {
+            throw error;
+          }
+        }
       }
-    );
-    return !!(await Promise.any([firstSpan, secondSpan, videoAdsContainer]));
-    // eslint-disable-next-line sonarjs/no-ignored-exceptions, @typescript-eslint/no-unused-vars
-  } catch (error) {
-    return false;
-  }
+      return {
+        ad: !!media.closest('.ad-showing, .ad-interrupting'),
+        time: media.currentTime,
+        playing:
+          !media.paused &&
+          !media.ended &&
+          media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA,
+      };
+    },
+    undefined,
+    { timeout: PLAYBACK_SAMPLE_MS }
+  );
 }
 
-async function isCounterSkipButton(page: Page): Promise<boolean> {
-  try {
-    // Check if skip button exists but has opacity (countdown in progress)
-    const skipButton = await page.waitForSelector('.ytp-skip-ad-button', {
-      state: 'attached',
-      timeout: 5000,
-      strict: false,
-    });
-    if (!skipButton) return false;
-
-    const style = await skipButton.getAttribute('style');
-    // If button has opacity styling, it's in countdown state
-    return !!style && style.includes('opacity');
-    // eslint-disable-next-line sonarjs/no-ignored-exceptions, @typescript-eslint/no-unused-vars
-  } catch (error) {
-    return false;
-  }
-}
-
-async function isCounterSkipButtonLeave(page: Page): Promise<boolean> {
-  try {
-    // Wait for skip button to become fully clickable (no opacity styling)
-    return !!(await page.waitForSelector(
-      '.ytp-skip-ad-button:not([style*="opacity"])',
-      {
-        state: 'visible',
-        timeout: 10000, // Longer timeout to allow for ad countdown
-        strict: false,
-      }
-    ));
-    // eslint-disable-next-line sonarjs/no-ignored-exceptions, @typescript-eslint/no-unused-vars
-  } catch (error) {
-    return false;
-  }
-}
-
-export async function getSkipAdButton(
-  page: Page
-): Promise<ElementHandle<HTMLElement | SVGElement> | null> {
-  try {
-    // Wait for skip button that is fully clickable (no opacity styling)
-    return await page.waitForSelector(
-      '.ytp-skip-ad-button:not([style*="opacity"])',
-      {
-        state: 'visible',
-        timeout: 10000, // Allow time for ad countdown
-      }
-    );
-    // eslint-disable-next-line sonarjs/no-ignored-exceptions, @typescript-eslint/no-unused-vars
-  } catch (error) {
-    return null;
-  }
-}
-
-export async function isAdsLeavePage(page: Page): Promise<boolean> {
-  try {
-    const firstSpan = page.waitForSelector('.ytp-ad-simple-ad-badge', {
-      state: 'detached',
-    });
-    const secondSpan = page.waitForSelector('.ytp-ad-duration-remaining', {
-      state: 'detached',
-    });
-    const videoAdsContainer = page.waitForSelector(
-      '.ytp-ad-player-overlay-layout',
-      {
-        state: 'detached',
-        timeout: 3000,
-      }
-    );
-    return !!(await Promise.any([firstSpan, secondSpan, videoAdsContainer]));
-    // eslint-disable-next-line sonarjs/no-ignored-exceptions, @typescript-eslint/no-unused-vars
-  } catch (error) {
-    return false;
-  }
-}
-
-async function isSponsorAds(page: Page): Promise<boolean> {
-  try {
-    return !!(await page.waitForSelector(
-      '.ytp-ad-player-overlay-layout__ad-info-container',
-      {
-        state: 'detached',
-      }
-    ));
-    // eslint-disable-next-line sonarjs/no-ignored-exceptions, @typescript-eslint/no-unused-vars
-  } catch (error) {
-    return false;
-  }
-}
-
-export async function handleAds(page: Page) {
-  const isShouldWait = await isSponsorAds(page);
-  if (isShouldWait) {
-    await page.waitForTimeout(20 * 1000);
-  }
-
-  const [isFirstAdExists, isCounterSkipButtonExists, firstSkipButton] =
-    await Promise.all([
-      isAdsInPage(page),
-      isCounterSkipButton(page),
-      getSkipAdButton(page),
-    ]);
-  let skipButtonAfterCounter: ElementHandle<HTMLElement | SVGElement> | null;
-
-  if (isFirstAdExists && !firstSkipButton) {
-    await isAdsLeavePage(page);
-    // handle the ads in the after the navigation
-    const [
-      isSecondAdExists,
-      isSecondCounterSkipButtonExists,
-      secondSkipButton,
-    ] = await Promise.all([
-      isAdsInPage(page),
-      isCounterSkipButton(page),
-      getSkipAdButton(page),
-    ]);
-
-    if (isSecondAdExists && !secondSkipButton) {
-      await isAdsLeavePage(page);
-    } else {
-      if (isSecondCounterSkipButtonExists) {
-        await isCounterSkipButtonLeave(page);
-        skipButtonAfterCounter = await getSkipAdButton(page);
-        skipButtonAfterCounter?.click();
-      } else {
-        await secondSkipButton?.click();
+async function trySkipAd(skip: Locator) {
+  if (await skip.isVisible()) {
+    try {
+      await skip.click({ timeout: SKIP_CLICK_MS });
+    } catch (error) {
+      // A countdown or an ad transition can make Skip temporarily unavailable.
+      if (!(error instanceof errors.TimeoutError)) {
+        throw error;
       }
     }
-    // takes a few seconds until the real video start
-    await page.waitForTimeout(10000);
-  } else {
-    if (isCounterSkipButtonExists) {
-      await isCounterSkipButtonLeave(page);
-      skipButtonAfterCounter = await getSkipAdButton(page);
-      skipButtonAfterCounter?.click();
-    } else {
-      await firstSkipButton?.click();
-    }
   }
+}
+
+async function handleAds(page: Page) {
+  const { video } = getVideoLocatorElements(page);
+  const skip = page
+    .locator('ytd-player .ad-showing .ytp-skip-ad-button:visible')
+    .first();
+  let lastProgress = Date.now();
+  let previousTime = -1;
+  let wasAd = false;
+
+  await expect
+    .poll(
+      async () => {
+        const { ad, time, playing } = await getPlaybackState(video);
+
+        // A gap between consecutive ads can briefly remove the ad class.
+        const contentStarted =
+          !ad && !wasAd && playing && previousTime >= 0 && time > previousTime;
+        if (time !== previousTime || ad !== wasAd) {
+          lastProgress = Date.now();
+        } else if (Date.now() - lastProgress >= PLAYBACK_STALL_MS) {
+          throw new Error(
+            `${ad ? 'Ad' : 'Video'} playback stalled at ${time}s`
+          );
+        }
+        previousTime = time;
+        wasAd = ad;
+
+        if (ad) {
+          await trySkipAd(skip);
+        }
+        return contentStarted;
+      },
+      {
+        message: 'Waiting for YouTube content to play after ads',
+        timeout: AD_TIMEOUT_MS,
+        intervals: [250, 500],
+      }
+    )
+    .toBe(true);
 }
 
 export async function getOptionFilePath(extensionId: string): Promise<string> {
@@ -436,17 +439,26 @@ export function getOptionsInputs(page: Page) {
   };
 }
 
-export async function clickOnNewVideoOnMainPage(newPage: Page) {
-  await newPage.goto('https://www.youtube.com/');
-  try {
-    await newPage.locator('div.ytd-rich-item-renderer').nth(1).click({
-      timeout: 10000,
-    }); // click on the second video because the first is an ad
-  } catch (error) {
-    console.warn(`Couldn't click on the new video, search issue ${error}`);
-    await newPage.reload();
-    await newPage.locator('div.ytd-rich-item-renderer').nth(1).click();
+export async function navigateFromHomepage(page: Page) {
+  await openHomepage(page);
+  const link = page
+    .locator('ytd-rich-item-renderer')
+    .filter({ hasNot: page.locator('ytd-ad-slot-renderer') })
+    .locator(OTHER_VIDEO_LINK)
+    .first();
+  // On a fresh profile, Home may stay empty until content plays after the ads.
+  const emptyFeed = page.locator('ytd-feed-nudge-renderer:visible');
+  await link.or(emptyFeed).first().waitFor({ timeout: NAVIGATION_MS });
+  if (!(await link.isVisible())) {
+    test.setTimeout(TWO_VIDEO_TEST_TIMEOUT_MS);
+    await openSearchResult(page);
+    const { video } = getVideoLocatorElements(page);
+    await video.waitFor({ state: 'visible', timeout: PLAYER_READY_MS });
+    await handleAds(page);
+    await openHomepage(page);
   }
+  await clickVideoLink(page, link);
+  await prepareVideo(page);
 }
 
 export async function getShadowHostSupportLinks(page: Page) {

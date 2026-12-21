@@ -19,7 +19,7 @@ Enhance your YouTube experience with the _Rewind & Fast Forward Chrome_ extensio
 
 See the screenshots below for guidance.
 
-![Options Page & Rewind Fast Forward buttons](./screenshots/screenshot-1400x560.png "Options Page & Rewind Fast Forward buttons")
+![Options Page & Rewind Fast Forward buttons](./screenshots/screenshot-1400x560.png 'Options Page & Rewind Fast Forward buttons')
 ![Ways to open the Options page](screenshots/screenshot-1280x800.png)
 ![Ways to open the Options page 2](screenshots/screenshot-1280x800-3.png)
 
@@ -28,4 +28,8 @@ See the screenshots below for guidance.
 Playwright loads the existing extension from `dist/webext-dev`.
 
 1. Run `npm start` in one terminal. Wait for Parcel to finish the first build and leave it running.
-2. Run `npm run playwright:test` in a second terminal. After edits, wait for Parcel to finish rebuilding before rerunning the tests.
+2. Run `npm run playwright:test -- --workers=2 --trace=on` in a second terminal. After edits, wait for Parcel to finish rebuilding before rerunning the tests.
+
+The extension runs in headless Chromium. Player tests use live YouTube, so ads and recommendations can affect timing. Two workers limit simultaneous browser sessions. Each player test allows up to two minutes for ads per video and fails early if playback stalls for 15 seconds.
+
+Run `npm run playwright:report` to open the HTML report and inspect a test's trace. You can also open a saved trace directly with `npx playwright show-trace test-results/<test-folder>/trace.zip`. Replace `<test-folder>` with the test's output directory.

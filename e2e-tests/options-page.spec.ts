@@ -32,24 +32,24 @@ test('should have the default values', async ({ page }) => {
     rewindSecondaryOutput,
     forwardSecondaryOutput,
   } = getOptionsInputs(page);
-  expect(rewindSecondsInput).toHaveValue(
+  await expect(rewindSecondsInput).toHaveValue(
     OPTIONS_DEFAULT_VALUES.rewindSecondsInput
   );
-  expect(forwardSecondsInput).toHaveValue(
+  await expect(forwardSecondsInput).toHaveValue(
     OPTIONS_DEFAULT_VALUES.forwardSecondsInput
   );
-  expect(shouldOverrideArrowKeysCheckbox).not.toBeChecked();
-  expect(shouldOverrideMediaKeysCheckbox).not.toBeChecked();
-  expect(rewindSecondaryInput).toHaveValue(
+  await expect(shouldOverrideArrowKeysCheckbox).not.toBeChecked();
+  await expect(shouldOverrideMediaKeysCheckbox).not.toBeChecked();
+  await expect(rewindSecondaryInput).toHaveValue(
     OPTIONS_DEFAULT_VALUES.secondarySeconds.rewindSeconds
   );
-  expect(rewindSecondaryOutput).toHaveText(
+  await expect(rewindSecondaryOutput).toHaveText(
     `(${OPTIONS_DEFAULT_VALUES.secondarySeconds.rewindSeconds} seconds)`
   );
-  expect(forwardSecondaryInput).toHaveValue(
+  await expect(forwardSecondaryInput).toHaveValue(
     OPTIONS_DEFAULT_VALUES.secondarySeconds.forwardSeconds
   );
-  expect(forwardSecondaryOutput).toHaveText(
+  await expect(forwardSecondaryOutput).toHaveText(
     `(${OPTIONS_DEFAULT_VALUES.secondarySeconds.forwardSeconds} seconds)`
   );
 });
@@ -157,26 +157,26 @@ test('should NOT reset all input values when pressing the button and dismiss the
   page.on('dialog', (dialog) => dialog.dismiss());
   await page.locator('button#reset-values').click();
 
-  expect(rewindSecondsInput).toHaveValue(
+  await expect(rewindSecondsInput).toHaveValue(
     OPTIONS_CHANGED_VALUES.rewindSecondsInput
   );
-  expect(forwardSecondsInput).toHaveValue(
+  await expect(forwardSecondsInput).toHaveValue(
     OPTIONS_CHANGED_VALUES.forwardSecondsInput
   );
-  expect(shouldOverrideArrowKeysCheckbox).toBeChecked();
-  expect(shouldOverrideMediaKeysCheckbox).toBeChecked();
+  await expect(shouldOverrideArrowKeysCheckbox).toBeChecked();
+  await expect(shouldOverrideMediaKeysCheckbox).toBeChecked();
 
-  expect(enableMoreButtonsCheckbox).toBeChecked();
-  expect(rewindSecondaryInput).toHaveValue(
+  await expect(enableMoreButtonsCheckbox).toBeChecked();
+  await expect(rewindSecondaryInput).toHaveValue(
     OPTIONS_CHANGED_VALUES.secondarySeconds.rewindSeconds
   );
-  expect(rewindSecondaryOutput).toHaveText(
+  await expect(rewindSecondaryOutput).toHaveText(
     `(${OPTIONS_CHANGED_VALUES.secondarySeconds.rewindSeconds} seconds)`
   );
-  expect(forwardSecondaryInput).toHaveValue(
+  await expect(forwardSecondaryInput).toHaveValue(
     OPTIONS_CHANGED_VALUES.secondarySeconds.forwardSeconds
   );
-  expect(forwardSecondaryOutput).toHaveText(
+  await expect(forwardSecondaryOutput).toHaveText(
     `(${OPTIONS_CHANGED_VALUES.secondarySeconds.forwardSeconds} seconds)`
   );
 });
@@ -401,10 +401,11 @@ test('should open the buy me a coffee page when clicking on the buy me a coffee 
   );
   await expect(byMeCoffeeButton).toBeVisible();
 
+  const newPagePromise = context.waitForEvent('page');
   await byMeCoffeeButton.click();
-  const newPage = await context.waitForEvent('page');
+  const newPage = await newPagePromise;
 
-  expect(newPage).toHaveURL('https://buymeacoffee.com/leizerovich.mendy');
+  await expect(newPage).toHaveURL('https://buymeacoffee.com/leizerovich.mendy');
 });
 
 test('should open the chrome extension page when clicking on the link', async ({
@@ -415,10 +416,11 @@ test('should open the chrome extension page when clicking on the link', async ({
   const rateUsLink = shadowHost.locator('a#rate-us');
   await expect(rateUsLink).toBeVisible();
 
+  const newPagePromise = context.waitForEvent('page');
   await rateUsLink.click();
-  const newPage = await context.waitForEvent('page');
+  const newPage = await newPagePromise;
 
-  expect(newPage).toHaveURL(
+  await expect(newPage).toHaveURL(
     'https://chromewebstore.google.com/detail/youtube-rewind-fast-forwa/bmdiaadnpgbbfepggiiajgadlhhcphgk/reviews'
   );
 });
