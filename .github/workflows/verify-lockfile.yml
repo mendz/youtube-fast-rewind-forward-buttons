@@ -1,0 +1,21 @@
+name: Verify actions.lock
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  # Catch upstream tag changes even when the repository is quiet.
+  schedule:
+    - cron: '17 8 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/gh-actions-lock@verify/v0.5.1
