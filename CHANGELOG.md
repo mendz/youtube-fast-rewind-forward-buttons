@@ -1,5 +1,16 @@
 # Changelog
 
+### [1.4.5](https://github.com/mendz/youtube-fast-rewind-forward-buttons/compare/1.4.4...1.4.5) (2026-12-22)
+
+### Bug Fixes
+
+* **player:** Keep the rewind and fast-forward buttons visible and clickable during repeated five-second skips while preserving YouTube's seek indicator ([#107](https://github.com/mendz/youtube-fast-rewind-forward-buttons/pull/107))
+
+### Maintenance
+
+* **build:** Separate development and production builds and switch to pnpm ([#108](https://github.com/mendz/youtube-fast-rewind-forward-buttons/pull/108), [#110](https://github.com/mendz/youtube-fast-rewind-forward-buttons/pull/110))
+* **tests:** Restore Playwright tracing on Node 26, stabilize YouTube tests and migrate unit tests to Vitest ([#109](https://github.com/mendz/youtube-fast-rewind-forward-buttons/pull/109), [#111](https://github.com/mendz/youtube-fast-rewind-forward-buttons/pull/111))
+* **ci:** Isolate coverage reporting and lock GitHub Actions dependencies ([#111](https://github.com/mendz/youtube-fast-rewind-forward-buttons/pull/111), [#112](https://github.com/mendz/youtube-fast-rewind-forward-buttons/pull/112))
 
 ### [1.4.4](https://github.com/mendz/youtube-fast-rewind-forward-buttons/compare/1.4.3...1.4.4) (2026-02-19)
 
