@@ -1,11 +1,12 @@
-jest.mock('../ui/button-styles-sync', () => {
-  const actual = jest.requireActual('../ui/button-styles-sync');
+vi.mock(import('../ui/button-styles-sync'), async (importOriginal) => {
+  const actual = await importOriginal();
   return {
     ...actual,
-    isNewUiPlayer: jest.fn(() => false),
+    isNewUiPlayer: vi.fn(() => false),
   };
 });
 
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HTML_PLAYER_FULL } from '../__utils__/tests-helper';
 import { YouTubeSelectors } from '../selectors';
 import { isNewUiPlayer } from '../ui/button-styles-sync';
@@ -15,9 +16,7 @@ import {
   handleTooltipOnMouseOver,
 } from '../ui/tooltip';
 
-const mockIsNewUiPlayer = isNewUiPlayer as jest.MockedFunction<
-  typeof isNewUiPlayer
->;
+const mockIsNewUiPlayer = vi.mocked(isNewUiPlayer);
 
 describe('getElementsForTooltipCalculation', () => {
   const wrapperQuery = YouTubeSelectors.Tooltip.WRAPPER;
@@ -60,7 +59,7 @@ describe('handleTooltipOnMouseOver', () => {
   const button = document.createElement('button') as HTMLButtonElement;
 
   beforeEach(async () => {
-    console.error = jest.fn();
+    console.error = vi.fn();
     document.body.innerHTML = HTML_PLAYER_FULL;
     mockIsNewUiPlayer.mockReturnValue(false);
   });
@@ -158,7 +157,7 @@ describe('handleTooltipOnMouseLeave', () => {
   const button = document.createElement('button') as HTMLButtonElement;
 
   beforeEach(async () => {
-    console.error = jest.fn();
+    console.error = vi.fn();
     document.body.innerHTML = HTML_PLAYER_FULL;
   });
 

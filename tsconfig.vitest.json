@@ -1,8 +1,10 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["jest", "node"],
-    "rootDir": "./src",
+    "types": ["node"],
+    "module": "ESNext",
+    "moduleDetection": "force",
+    "moduleResolution": "Bundler",
     "noEmit": true,
     "skipLibCheck": true
   },
@@ -10,6 +12,8 @@
     "src/**/*.spec.ts",
     "src/**/*.test.ts",
     "src/**/__utils__/**/*.ts",
-    "src/types.d.ts"
+    "src/types.d.ts",
+    "vitest.config.mts",
+    "vitest.setup.ts"
   ]
 }

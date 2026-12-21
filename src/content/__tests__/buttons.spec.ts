@@ -1,4 +1,13 @@
-import { chrome } from 'jest-chrome';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
+import { chrome } from '../../__utils__/chrome-mock';
 import { ArrowKey, ButtonClassesIds } from '../../shared/types';
 import {
   DEFAULT_OPTIONS_MOCK,
@@ -22,17 +31,17 @@ import { YouTubeSelectors } from '../selectors';
 
 describe('handleArrowButtons', () => {
   const videoElement = document.createElement('video');
-  let simulateKeySpy: jest.SpyInstance<void, [key: ArrowKey]> = jest.spyOn(
+  let simulateKeySpy: MockInstance<(key: ArrowKey) => void> = vi.spyOn(
     eventKeys,
     'simulateKey'
   );
-  let updateVideoTimeSpy = jest.spyOn(handleVideoPlayer, 'updateVideoTime');
+  let updateVideoTimeSpy = vi.spyOn(handleVideoPlayer, 'updateVideoTime');
 
   beforeEach(async () => {
     simulateKeySpy.mockClear();
     updateVideoTimeSpy.mockClear();
-    simulateKeySpy = jest.spyOn(eventKeys, 'simulateKey');
-    updateVideoTimeSpy = jest.spyOn(handleVideoPlayer, 'updateVideoTime');
+    simulateKeySpy = vi.spyOn(eventKeys, 'simulateKey');
+    updateVideoTimeSpy = vi.spyOn(handleVideoPlayer, 'updateVideoTime');
   });
 
   afterEach(() => {
@@ -79,10 +88,7 @@ describe('getButtons', () => {
   });
 
   it('Should call handleArrowButtons when using the buttons', () => {
-    const simulateHandleArrowButtons = jest.spyOn(
-      buttons,
-      'handleArrowButtons'
-    );
+    const simulateHandleArrowButtons = vi.spyOn(buttons, 'handleArrowButtons');
     fastForwardButton.click();
     fastRewindButton.click();
     expect(simulateHandleArrowButtons).toHaveBeenCalledTimes(2);
@@ -174,7 +180,7 @@ describe('getSecondaryButtons', () => {
   });
 
   it('should run updateVideoTime on button click', () => {
-    const updateVideoTimeSpy = jest.spyOn(handleVideoPlayer, 'updateVideoTime');
+    const updateVideoTimeSpy = vi.spyOn(handleVideoPlayer, 'updateVideoTime');
     // simulate click on doubleRewindButton
     doubleRewindButton.click();
     expect(updateVideoTimeSpy).toHaveBeenCalledWith({
@@ -199,9 +205,9 @@ describe('addButtonsToVideo', () => {
     // set all the mockups
     document.body.innerHTML = HTML_PLAYER_FULL;
     let video = document.querySelector('video') as HTMLVideoElement;
-    chrome.storage.sync.get.mockReturnValue(DEFAULT_OPTIONS_MOCK as any);
+    chrome.storage.sync.get.mockResolvedValue(DEFAULT_OPTIONS_MOCK);
     const options = await loadOptions();
-    const getButtonsSpy = jest.spyOn(buttons, 'getButtons');
+    const getButtonsSpy = vi.spyOn(buttons, 'getButtons');
     // clear the dom from the svg parts
     document.querySelector('svg path')?.classList.remove('ytp-svg-fill');
     document.querySelector('svg use')?.remove();
@@ -288,19 +294,19 @@ describe('addButtonsToVideo order insertion', () => {
 });
 
 describe('updateButtons', () => {
-  let removeSpyRewind: jest.SpyInstance;
-  let removeSpyForward: jest.SpyInstance;
-  let removeSpyDoubleRewind: jest.SpyInstance;
-  let removeSpyDoubleForward: jest.SpyInstance;
-  let addButtonsToVideoSpy: jest.SpyInstance;
+  let removeSpyRewind: MockInstance;
+  let removeSpyForward: MockInstance;
+  let removeSpyDoubleRewind: MockInstance;
+  let removeSpyDoubleForward: MockInstance;
+  let addButtonsToVideoSpy: MockInstance;
   let dummyVideo: HTMLVideoElement;
   const newOptions = { ...DEFAULT_OPTIONS_MOCK };
 
   beforeEach(() => {
-    removeSpyRewind = jest.fn();
-    removeSpyForward = jest.fn();
-    removeSpyDoubleRewind = jest.fn();
-    removeSpyDoubleForward = jest.fn();
+    removeSpyRewind = vi.fn();
+    removeSpyForward = vi.fn();
+    removeSpyDoubleRewind = vi.fn();
+    removeSpyDoubleForward = vi.fn();
 
     document.body.innerHTML = HTML_PLAYER_FULL;
 
@@ -329,7 +335,7 @@ describe('updateButtons', () => {
     );
 
     dummyVideo = document.createElement('video');
-    addButtonsToVideoSpy = jest.spyOn(buttons, 'addButtonsToVideo');
+    addButtonsToVideoSpy = vi.spyOn(buttons, 'addButtonsToVideo');
   });
 
   afterEach(() => {

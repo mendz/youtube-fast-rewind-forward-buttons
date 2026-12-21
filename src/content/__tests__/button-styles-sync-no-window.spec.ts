@@ -1,5 +1,6 @@
-/** @jest-environment node */
+/** @vitest-environment node */
 
+import { expect, it, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { setupCustomButtonsStylesSync } from '../ui/button-styles-sync';
 
@@ -8,18 +9,18 @@ it('should retry style sync with a timer when window is undefined', () => {
     '<div class="ytp-delhi-modern"><button></button></div>'
   );
   global.document = dom.window.document;
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 
   try {
-    const timeout = jest.spyOn(global, 'setTimeout');
-    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const timeout = vi.spyOn(global, 'setTimeout');
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     setupCustomButtonsStylesSync(document.querySelector('button')!);
 
     expect(timeout).toHaveBeenCalledWith(expect.any(Function), 100);
   } finally {
-    jest.restoreAllMocks();
-    jest.useRealTimers();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
     Reflect.deleteProperty(global, 'document');
     dom.window.close();
   }

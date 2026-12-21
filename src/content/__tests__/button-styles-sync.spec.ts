@@ -1,3 +1,12 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { ButtonClassesIds } from '../../shared/types';
 import { createNewUiPlayerMarkup } from '../__utils__/tests-helper';
 import { YouTubeSelectors } from '../selectors';
@@ -9,28 +18,28 @@ import {
 } from '../ui/button-styles-sync';
 
 const mockResizeObserver = {
-  observe: jest.fn(),
-  disconnect: jest.fn(),
-  unobserve: jest.fn(),
+  observe: vi.fn(),
+  disconnect: vi.fn(),
+  unobserve: vi.fn(),
 };
 
 const mockMutationObserver = {
-  observe: jest.fn(),
-  disconnect: jest.fn(),
-  takeRecords: jest.fn(),
+  observe: vi.fn(),
+  disconnect: vi.fn(),
+  takeRecords: vi.fn(),
 };
 
 let resizeObserverCallback: (entries: ResizeObserverEntry[]) => void;
 let containerMutationObserverCallback: (mutations: MutationRecord[]) => void;
 
-const mockGetComputedStyle = jest.fn();
+const mockGetComputedStyle = vi.fn();
 
 describe('button-styles-sync', () => {
   let originalResizeObserver: typeof global.ResizeObserver;
   let originalMutationObserver: typeof global.MutationObserver;
   let originalRequestAnimationFrame: typeof global.requestAnimationFrame;
   let originalGetComputedStyle: typeof global.getComputedStyle;
-  let consoleWarnSpy: jest.SpyInstance;
+  let consoleWarnSpy: MockInstance;
 
   beforeEach(() => {
     // Save originals
@@ -39,13 +48,13 @@ describe('button-styles-sync', () => {
     originalRequestAnimationFrame = global.requestAnimationFrame;
     originalGetComputedStyle = global.getComputedStyle;
 
-    global.ResizeObserver = jest.fn().mockImplementation((callback) => {
+    global.ResizeObserver = vi.fn().mockImplementation(function (callback) {
       resizeObserverCallback = callback;
       return mockResizeObserver;
     }) as unknown as typeof ResizeObserver;
 
     let mutationObserverInstanceCount = 0;
-    global.MutationObserver = jest.fn().mockImplementation((callback) => {
+    global.MutationObserver = vi.fn().mockImplementation(function (callback) {
       mutationObserverInstanceCount++;
       // First instance is for mute button, second is for container
       if (mutationObserverInstanceCount === 2) {
@@ -55,7 +64,7 @@ describe('button-styles-sync', () => {
     }) as unknown as typeof MutationObserver;
 
     // Mock requestAnimationFrame
-    global.requestAnimationFrame = jest.fn(() => {
+    global.requestAnimationFrame = vi.fn(() => {
       return 1;
     });
 
@@ -63,14 +72,14 @@ describe('button-styles-sync', () => {
     global.getComputedStyle = mockGetComputedStyle as typeof getComputedStyle;
 
     // Mock console.warn
-    consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
+    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     // Clear DOM
     document.body.innerHTML = '';
 
     // Reset mocks
-    jest.clearAllMocks();
-    jest.useFakeTimers();
+    vi.clearAllMocks();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
@@ -90,8 +99,8 @@ describe('button-styles-sync', () => {
     consoleWarnSpy.mockRestore();
 
     // Clear timers
-    jest.useRealTimers();
-    jest.clearAllTimers();
+    vi.useRealTimers();
+    vi.clearAllTimers();
   });
 
   function createCustomButton(id?: string): HTMLButtonElement {
@@ -113,7 +122,7 @@ describe('button-styles-sync', () => {
         width: '',
         height: '',
         margin: '',
-        getPropertyValue: jest.fn((prop: string) => {
+        getPropertyValue: vi.fn((prop: string) => {
           if (element.matches(YouTubeSelectors.Player.MUTE_BUTTON)) {
             if (prop === 'width') return width;
             if (prop === 'height') return height;
@@ -240,7 +249,7 @@ describe('button-styles-sync', () => {
       const customButton = createCustomButton();
       document.body.appendChild(customButton);
 
-      const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
+      const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
 
       setupCustomButtonsStylesSync(customButton);
 
@@ -369,7 +378,7 @@ describe('button-styles-sync', () => {
 
     it('should not copy properties with empty values', () => {
       createNewUiPlayerMarkup();
-      const emptyGetPropertyValue = jest.fn(() => '');
+      const emptyGetPropertyValue = vi.fn(() => '');
       mockGetComputedStyle.mockImplementation(() => {
         return {
           getPropertyValue: emptyGetPropertyValue,
@@ -573,7 +582,7 @@ describe('button-styles-sync', () => {
       const customButton = createCustomButton();
       document.body.appendChild(customButton);
 
-      const rafSpy = jest.spyOn(global, 'requestAnimationFrame');
+      const rafSpy = vi.spyOn(global, 'requestAnimationFrame');
       setupCustomButtonsStylesSync(customButton);
 
       // Should have attempted to use requestAnimationFrame or setTimeout for retry
@@ -591,7 +600,7 @@ describe('button-styles-sync', () => {
       const customButton = createCustomButton();
       document.body.appendChild(customButton);
 
-      const rafSpy = jest.spyOn(global, 'requestAnimationFrame');
+      const rafSpy = vi.spyOn(global, 'requestAnimationFrame');
       setupCustomButtonsStylesSync(customButton);
 
       expect(rafSpy).toHaveBeenCalled();
@@ -609,7 +618,7 @@ describe('button-styles-sync', () => {
       const customButton = createCustomButton();
       document.body.appendChild(customButton);
 
-      const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+      const setTimeoutSpy = vi.spyOn(global, 'setTimeout');
       setupCustomButtonsStylesSync(customButton);
 
       // Should use setTimeout
@@ -626,7 +635,7 @@ describe('button-styles-sync', () => {
       const customButton = createCustomButton();
       document.body.appendChild(customButton);
 
-      const rafSpy = jest.spyOn(global, 'requestAnimationFrame');
+      const rafSpy = vi.spyOn(global, 'requestAnimationFrame');
       setupCustomButtonsStylesSync(customButton);
 
       // Should have called requestAnimationFrame
@@ -649,7 +658,7 @@ describe('button-styles-sync', () => {
 
       setupCustomButtonsStylesSync(customButton);
 
-      const rafSpy = jest.spyOn(global, 'requestAnimationFrame');
+      const rafSpy = vi.spyOn(global, 'requestAnimationFrame');
       rafSpy.mockClear();
 
       // Trigger multiple resyncs
@@ -686,7 +695,7 @@ describe('button-styles-sync', () => {
       }
 
       // Fast-forward timers
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
 
       // Styles should be updated
       expect(customButton.style.width).toBe('50px');

@@ -2,7 +2,7 @@
   "files": [],
   "references": [
     { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.jest.json" },
+    { "path": "./tsconfig.vitest.json" },
     { "path": "./tsconfig.playwright.json" }
   ],
   "compilerOptions": {

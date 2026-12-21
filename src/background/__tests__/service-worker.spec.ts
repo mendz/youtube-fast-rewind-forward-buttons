@@ -1,40 +1,24 @@
-/* eslint-disable sonarjs/no-duplicate-string */
-import { chrome } from 'jest-chrome';
-import { Runtime } from 'jest-chrome/types/jest-chrome';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { chrome } from '../../__utils__/chrome-mock';
+import '../service-worker';
 
 describe('chrome.runtime.onInstalled listener', () => {
-  let onInstalledListener: (details: Runtime.InstalledDetails) => void;
-
-  beforeEach(async () => {
-    jest.clearAllMocks();
-
-    chrome.runtime.onInstalled.addListener = jest.fn(
-      (callback: (details: Runtime.InstalledDetails) => void) => {
-        onInstalledListener = callback;
-      }
-    );
-
-    console.info = jest.fn();
-
-    (chrome.runtime as any).OnInstalledReason = {
-      UPDATE: 'update',
-    };
-
-    await import('../service-worker');
+  beforeEach(() => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
   });
 
   it('should log versions and call openWhatsNewPage when there is an update from version 1.4.0', () => {
-    jest.spyOn(chrome.runtime, 'getManifest').mockReturnValue({
+    chrome.runtime.getManifest.mockReturnValue({
       version: '1.4.1',
       manifest_version: 3,
       name: '',
     });
 
     // Trigger the onInstalled event with UPDATE reason and previous version 1.4.0
-    onInstalledListener({
-      reason: 'update',
+    chrome.runtime.onInstalled.callListeners({
+      reason: chrome.runtime.OnInstalledReason.UPDATE,
       previousVersion: '1.4.0',
-    } as Runtime.InstalledDetails);
+    });
 
     // Ensure the version logging occurs
     expect(console.info).toHaveBeenCalledWith('Previous Version: 1.4.0');
@@ -45,19 +29,16 @@ describe('chrome.runtime.onInstalled listener', () => {
   });
 
   it('should NOT log versions and call openWhatsNewPage when there is no update', () => {
-    jest.spyOn(chrome.runtime, 'getManifest').mockReturnValue({
+    chrome.runtime.getManifest.mockReturnValue({
       version: '1.4.0',
       manifest_version: 3,
       name: '',
     });
 
-    (chrome.runtime as any).OnInstalledReason = {};
-
-    // Trigger the onInstalled event with UPDATE reason and previous version 1.3.0
-    onInstalledListener({
-      reason: 'update',
+    chrome.runtime.onInstalled.callListeners({
+      reason: chrome.runtime.OnInstalledReason.CHROME_UPDATE,
       previousVersion: '1.3.0',
-    } as Runtime.InstalledDetails);
+    });
 
     // Ensure the version logging occurs
     expect(console.info).toHaveBeenCalledWith('Previous Version: 1.3.0');
@@ -68,19 +49,16 @@ describe('chrome.runtime.onInstalled listener', () => {
   });
 
   it('should NOT log versions and call openWhatsNewPage when the previous version is not 1.3.0', () => {
-    jest.spyOn(chrome.runtime, 'getManifest').mockReturnValue({
+    chrome.runtime.getManifest.mockReturnValue({
       version: '1.4.0',
       manifest_version: 3,
       name: '',
     });
 
-    (chrome.runtime as any).OnInstalledReason = {};
-
-    // Trigger the onInstalled event with UPDATE reason and previous version 1.3.0
-    onInstalledListener({
-      reason: 'update',
+    chrome.runtime.onInstalled.callListeners({
+      reason: chrome.runtime.OnInstalledReason.CHROME_UPDATE,
       previousVersion: '1.2.0',
-    } as Runtime.InstalledDetails);
+    });
 
     // Ensure the version logging occurs
     expect(console.info).toHaveBeenCalledWith('Previous Version: 1.2.0');
@@ -91,19 +69,16 @@ describe('chrome.runtime.onInstalled listener', () => {
   });
 
   it('should NOT log versions and call openWhatsNewPage when the previous version the same as the current version', () => {
-    jest.spyOn(chrome.runtime, 'getManifest').mockReturnValue({
+    chrome.runtime.getManifest.mockReturnValue({
       version: '1.4.0',
       manifest_version: 3,
       name: '',
     });
 
-    (chrome.runtime as any).OnInstalledReason = {};
-
-    // Trigger the onInstalled event with UPDATE reason and previous version 1.3.0
-    onInstalledListener({
-      reason: 'update',
+    chrome.runtime.onInstalled.callListeners({
+      reason: chrome.runtime.OnInstalledReason.CHROME_UPDATE,
       previousVersion: '1.4.0',
-    } as Runtime.InstalledDetails);
+    });
 
     // Ensure the version logging occurs
     expect(console.info).toHaveBeenCalledWith('Previous Version: 1.4.0');

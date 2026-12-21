@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ArrowKey, ButtonClassesIds } from '../../shared/types';
 import {
   createSvgMock,

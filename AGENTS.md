@@ -1,9 +1,9 @@
 <!-- AI agent instructions tailored for the YouTube Rewind & Fast Forward Buttons repo -->
 # AI agent instructions
 
-This repository is a TypeScript Chrome extension that injects content scripts into YouTube pages, provides an options UI, and ships Playwright E2E and Jest unit tests. Use these instructions to be productive quickly.
+This repository is a TypeScript Chrome extension that injects content scripts into YouTube pages, provides an options UI, and ships Playwright E2E and Vitest unit tests. Use these instructions to be productive quickly.
 
-Keep guidance concise and actionable. If you change behavior that affects tests, update `e2e-tests/` and the Jest suites under `src/**/__tests__`.
+Keep guidance concise and actionable. If you change behavior that affects tests, update `e2e-tests/` and the Vitest suites under `src/**/__tests__`.
 
 Key locations and why they matter
 - `src/` — extension implementation. Important subfolders:
@@ -26,8 +26,8 @@ Important developer workflows (commands)
 - Quick zip: `pnpm run zip:ext` — regenerate distributable archive.
 - Typecheck & lint: `pnpm run check`, `pnpm run lint`, `pnpm run prettier`.
 - Unit tests:
-  - `pnpm run jest:test` or `pnpm run jest:test:coverage` (uses `jest.setup.js` to stub Chrome APIs via `jest-chrome`).
-  - For a single file, run `pnpm run jest src/content/__tests__/your-file.test.ts --watchAll=false` (Jest accepts partial matches); combine with `-t "<name pattern>"` to target individual test cases. Note: `jest:test` runs with `--watchAll` for continuous testing; use `--no-coverage --watchAll=false` when running specific files to avoid waiting for watch mode to finish.
+  - Run once with `pnpm test`, watch with `pnpm test:watch`, or collect coverage with `pnpm test:coverage`.
+  - Target a file with `pnpm test src/content/__tests__/buttons.spec.ts` and optionally filter with `-t "<name pattern>"`.
 - Playwright:
   - `pnpm run playwright:test` — run E2E tests (see `playwright.config.ts`), tests live in `e2e-tests/`.
   - `pnpm run playwright:test:debug` — debug Playwright tests interactively.
@@ -41,7 +41,7 @@ Project-specific patterns and conventions
 - Place shared interfaces first, then types, followed by module-level `const` declarations directly after imports and before any function bodies.
 - File naming: kebab-case for files (e.g. `buttons.ts`), PascalCase for classes/components, camelCase for variables.
 - Tests: colocate test helpers under `__utils__` and name specs `<feature>.spec.ts` or `<feature>.test.ts`.
-- Chrome API stubbing: unit tests rely on `jest.setup.js` and `jest-chrome`. Do not import real chrome APIs in unit tests.
+- Chrome API stubbing: unit tests rely on `vitest.setup.ts` and `src/__utils__/chrome-mock.ts`. Do not import real chrome APIs in unit tests.
 - Styling: shared CSS lives under `src/css/pico/` — `scripts/fix-pico-paths.mjs` is used during builds to repatch asset paths. If you update Pico or assets, update that script.
 - **if statements:** always use curly brackets (no single-line bodies without braces).
 
@@ -65,7 +65,7 @@ Examples of repository-specific intents
 
 Small rules for AI edits
 - Keep changes minimal and scoped. Prefer updating or adding a single file unless a multi-file change is required.
-- Run `pnpm run check` and `pnpm run jest:test` after code changes. If adding UI or DOM changes, remind the user to run Playwright tests or update `e2e-tests/` accordingly — do **not** run Playwright/E2E tests unless the user explicitly asks you to.
+- Run `pnpm run check` and `pnpm run test` after code changes. If adding UI or DOM changes, remind the user to run Playwright tests or update `e2e-tests/` accordingly — do **not** run Playwright/E2E tests unless the user explicitly asks you to.
 - Preserve public APIs (message formats, settings keys in `types.d.ts`) unless you update all callsites and tests.
 
 Where to look when debugging
