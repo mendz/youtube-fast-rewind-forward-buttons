@@ -12,26 +12,6 @@ type StoredOptions = {
   [K in keyof IOptions]?: IOptions[K] | IStorageOptions[K];
 };
 
-function createEvent<Args extends unknown[]>() {
-  const listeners = new Set<(...args: Args) => void>();
-  return {
-    addListener(listener: (...args: Args) => void) {
-      listeners.add(listener);
-    },
-    removeListener(listener: (...args: Args) => void) {
-      listeners.delete(listener);
-    },
-    callListeners(...args: Args) {
-      for (const listener of [...listeners]) {
-        listener(...args);
-      }
-    },
-    clearListeners() {
-      listeners.clear();
-    },
-  };
-}
-
 // Keep listeners registered at module load for the lifetime of the isolated test file.
 const chromeMock = {
   storage: {
@@ -83,5 +63,25 @@ const chromeMock = {
     ),
   },
 };
+
+function createEvent<Args extends unknown[]>() {
+  const listeners = new Set<(...args: Args) => void>();
+  return {
+    addListener(listener: (...args: Args) => void) {
+      listeners.add(listener);
+    },
+    removeListener(listener: (...args: Args) => void) {
+      listeners.delete(listener);
+    },
+    callListeners(...args: Args) {
+      for (const listener of [...listeners]) {
+        listener(...args);
+      }
+    },
+    clearListeners() {
+      listeners.clear();
+    },
+  };
+}
 
 export { chromeMock as chrome };

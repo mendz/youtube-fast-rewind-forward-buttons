@@ -25,6 +25,9 @@ jobs:
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Type-check unit tests
+        if: matrix.revision == 'pr'
+        run: pnpm run check:unit
       - name: Run tests and collect coverage
         run: |
           # The migration PR still has Jest on its base branch.
