@@ -42,5 +42,18 @@ This Manifest V3 Chrome extension adds seek buttons and keyboard shortcuts to Yo
 
 ## Releases
 
-- Only bump versions when explicitly requested. Use `pnpm run updateVersion X.Y.Z` to update `package.json` and `src/manifest.json` together.
-- For What's New, review the branch diff against the base branch. Skip internal-only changes. In `src/background/whats-new-page/whats-new-data.ts`, add or update the unreleased version entry using the existing date format and concise, user-facing `new`, `fixed`, or `improved` items.
+Continue development through PRs into `master`. Keep the published version number until preparing the next release. Git tags identify the exact commits shipped to the Chrome Web Store.
+
+1. Review changes since the last published tag. Check that the tag and Chrome Web Store version agree. Only bump the version when explicitly requested. Run `pnpm run updateVersion X.Y.Z` to update `package.json` and `src/manifest.json` together.
+2. Update `CHANGELOG.md` with user-facing changes and relevant maintenance. In `src/background/whats-new-page/whats-new-data.ts`, add or update the unreleased entry using the existing date format and concise, user-facing `new`, `fixed`, or `improved` items. Skip internal-only changes in What's New.
+3. Run `pnpm run check`, `pnpm run test`, and `pnpm run lint`. Follow the Playwright rule above. Verify CI and merge the release PR.
+4. From a clean, up-to-date `master`, record the full commit SHA with `git rev-parse HEAD` and run `pnpm run build`. Verify the ZIP's integrity, root manifest version, permissions, and referenced files. Give the maintainer the SHA and `dist/youtube-rewind-fastforward-buttons.zip` for manual upload.
+5. Wait for the maintainer to confirm Chrome Web Store publication. Approval alone is insufficient. Create and push the `X.Y.Z` tag (no `v` prefix) at the **recorded build SHA**, even if `master` has advanced. Publish the GitHub release from that tag and verify the remote tag and release. Leave the version unchanged.
+
+### GitHub release notes
+
+Follow the established format of recent GitHub releases. Use `vX.Y.Z - Short summary` for the release title and repeat it as an H2 in the body.
+
+- Group bullets under relevant H3 headings, such as `✨ Features`, `🐛 Bug Fixes`, `🎨 UI`, `🧹 Chore`, and `📚 Documentation`. Put user-facing changes first and omit empty sections.
+- Describe each change in the past tense and link the corresponding PRs using `[#N](https://github.com/mendz/youtube-fast-rewind-forward-buttons/pull/N)`, replacing both instances of `N` with the PR number.
+- End with `**Full Changelog**: https://github.com/mendz/youtube-fast-rewind-forward-buttons/compare/PREVIOUS...X.Y.Z`, substituting the two tag names.
